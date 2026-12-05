@@ -9,12 +9,14 @@ export default async function TasksToday() {
   const today = vnDay();
   const supabase = db();
 
-  const [{ data: planRows, error }, { data: completions, error: doneError }] = await Promise.all([
+  const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
     supabase
       .from('task_plan')
       .select('times, task_templates(id, title, category, sort_order, archived_at)')
       .eq('day', today),
     supabase.from('task_completions').select('template_id, slot, done_at').eq('day', today),
+    // If the photo table is not made yet, the board still works without photos
+    supabase.from('task_photos').select('id, template_id, url').eq('day', today).order('id'),
   ]);
   if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
 
@@ -52,7 +54,7 @@ export default async function TasksToday() {
           <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan today&apos;s tasks</Link>
         </div>
       ) : (
-        <TaskBoard day={today} items={items} completions={completions} />
+        <TaskBoard day={today} items={items} completions={completions} photos={photoRows ?? []} />
       )}
     </>
   );

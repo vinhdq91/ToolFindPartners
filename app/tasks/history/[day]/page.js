@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { db } from '../../../../lib/supabase';
 import { vnDay, prettyDay, vnTime } from '../../../../lib/tasks';
 import { isDay, shiftDay } from '../../../../lib/task-plan';
+import PhotoGallery from '../../../../components/PhotoGallery';
 import '../../tasks.css';
 
 export default async function DayDetailsPage({ params }) {
@@ -13,9 +14,11 @@ export default async function DayDetailsPage({ params }) {
   const today = vnDay();
   const supabase = db();
 
-  const [{ data: planRows, error }, { data: completions, error: doneError }] = await Promise.all([
+  const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
     supabase.from('task_plan').select('times, task_templates(id, title, category, sort_order, archived_at)').eq('day', day),
     supabase.from('task_completions').select('template_id, slot, done_at').eq('day', day),
+    // If the photo table is not made yet, the page still works without photos
+    supabase.from('task_photos').select('template_id, url').eq('day', day).order('id'),
   ]);
   if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
 
@@ -24,6 +27,9 @@ export default async function DayDetailsPage({ params }) {
     .map((p) => ({ ...p.task_templates, times: p.times }))
     .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   const doneMap = new Map(completions.map((c) => [`${c.template_id}:${c.slot}`, c]));
+
+  const photosByTask = new Map();
+  for (const p of photoRows ?? []) photosByTask.set(p.template_id, [...(photosByTask.get(p.template_id) ?? []), p.url]);
 
   const total = items.reduce((sum, t) => sum + t.times, 0);
   const done = items.reduce(
@@ -76,6 +82,11 @@ export default async function DayDetailsPage({ params }) {
                     );
                   })}
                 </div>
+                {(photosByTask.get(t.id)?.length ?? 0) > 0 && (
+                  <div className="photo-section">
+                    <PhotoGallery images={photosByTask.get(t.id)} />
+                  </div>
+                )}
               </div>
             ))}
           </div>

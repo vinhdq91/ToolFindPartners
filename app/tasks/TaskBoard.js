@@ -1,29 +1,40 @@
 'use client';
 
-// Today's shared task board. Everyone sees the same list. When someone marks a box done,
-// the others see it within a few seconds. No names: the tasks belong to the whole team.
+// Today's shared task board. Everyone sees the same list. When someone marks a box done
+// or attaches a photo, the others see it within a few seconds. No names.
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { completeTask, undoTask } from './actions';
+import { uploadTaskPhoto, deleteTaskPhoto } from './photo-actions';
+import { compressImage, tooBig } from '../../lib/compress';
+import Lightbox from '../../components/Lightbox';
 
 const REFRESH_SECONDS = 15;
+const MAX_PHOTOS = 5;
+// Task photos are made a bit smaller than website photos, to save storage space
+const PHOTO_SIZE = { maxSide: 1400, quality: 0.78, skipBelow: 350 * 1024 };
 
 function timeOf(iso) {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 }
 
-export default function TaskBoard({ day, items, completions }) {
+export default function TaskBoard({ day, items, completions, photos: initialPhotos = [] }) {
   const router = useRouter();
   const [done, setDone] = useState(completions);
+  const [photos, setPhotos] = useState(initialPhotos);
+  const [hiddenIds, setHiddenIds] = useState(() => new Set()); // tasks whose photos are hidden (none by default)
+  const [uploadingId, setUploadingId] = useState(null);
+  const [viewer, setViewer] = useState(null); // { templateId, index }
   const [message, setMessage] = useState('');
   const [busyKey, setBusyKey] = useState(null);
   const [, startRefresh] = useTransition();
 
   // New data from the server (auto refresh) replaces what we show
   useEffect(() => setDone(completions), [completions]);
+  useEffect(() => setPhotos(initialPhotos), [initialPhotos]);
 
-  // Auto refresh, so everyone sees what others completed
+  // Auto refresh, so everyone sees what others did
   useEffect(() => {
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') startRefresh(() => router.refresh());
@@ -37,6 +48,12 @@ export default function TaskBoard({ day, items, completions }) {
     return map;
   }, [done]);
 
+  const photosByTask = useMemo(() => {
+    const map = new Map();
+    for (const p of photos) map.set(p.template_id, [...(map.get(p.template_id) ?? []), p]);
+    return map;
+  }, [photos]);
+
   const totalSlots = items.reduce((sum, t) => sum + t.times, 0);
   const doneSlots = items.reduce(
     (sum, t) => sum + Array.from({ length: t.times }, (_, i) => doneMap.has(`${t.id}:${i + 1}`)).filter(Boolean).length,
@@ -44,6 +61,8 @@ export default function TaskBoard({ day, items, completions }) {
   );
   const percent = totalSlots ? Math.round((doneSlots / totalSlots) * 100) : 0;
   const categories = [...new Set(items.map((t) => t.category))];
+
+  // ---------- Boxes ----------
 
   async function mark(t, slot) {
     const key = `${t.id}:${slot}`;
@@ -70,6 +89,69 @@ export default function TaskBoard({ day, items, completions }) {
     startRefresh(() => router.refresh());
   }
 
+  // ---------- Photos ----------
+
+  async function attach(t, event) {
+    const files = [...event.target.files];
+    event.target.value = ''; // so the same photo can be chosen again later
+    if (!files.length) return;
+
+    const room = MAX_PHOTOS - (photosByTask.get(t.id)?.length ?? 0);
+    if (room <= 0) {
+      setMessage(`"${t.title}" already has ${MAX_PHOTOS} photos. Delete one to add another.`);
+      return;
+    }
+    const problems = [];
+    if (files.length > room) {
+      problems.push(`Only ${MAX_PHOTOS} photos for each task: ${files.length - room} photo(s) were skipped.`);
+    }
+
+    setUploadingId(t.id);
+    setMessage('');
+    for (const original of files.slice(0, room)) {
+      try {
+        const file = await compressImage(original, PHOTO_SIZE);
+        if (tooBig(file)) {
+          problems.push(`"${original.name}" is too large (over 4 MB).`);
+          continue;
+        }
+        const form = new FormData();
+        form.append('day', day);
+        form.append('template_id', t.id);
+        form.append('file', file);
+        const result = await uploadTaskPhoto(form);
+        if (result?.error) problems.push(result.error);
+        else setPhotos((list) => [...list, result.photo]);
+      } catch (err) {
+        problems.push(`"${original.name}": ${err.message}`);
+      }
+    }
+    setUploadingId(null);
+    if (problems.length) setMessage(problems.join(' '));
+    startRefresh(() => router.refresh());
+  }
+
+  async function removePhoto(photo) {
+    if (!confirm('Delete this photo?')) return;
+    setPhotos((list) => list.filter((p) => p.id !== photo.id));
+    const result = await deleteTaskPhoto(photo.id);
+    if (result?.error) setMessage(result.error);
+    startRefresh(() => router.refresh());
+  }
+
+  function toggleHidden(templateId) {
+    setHiddenIds((set) => {
+      const next = new Set(set);
+      if (next.has(templateId)) next.delete(templateId);
+      else next.add(templateId);
+      return next;
+    });
+  }
+
+  const closeViewer = useCallback(() => setViewer(null), []);
+  const changeViewer = useCallback((index) => setViewer((v) => (v ? { ...v, index } : v)), []);
+  const viewerImages = viewer ? (photosByTask.get(viewer.templateId) ?? []).map((p) => p.url) : [];
+
   return (
     <>
       <div className="card task-top">
@@ -87,38 +169,78 @@ export default function TaskBoard({ day, items, completions }) {
       {categories.map((cat) => (
         <div key={cat} className="card task-group">
           <h2>{cat}</h2>
-          {items.filter((t) => t.category === cat).map((t) => (
-            <div key={t.id} className="task-row">
-              <div className="task-title">
-                {t.title}
-                {t.times > 1 && <span className="hint"> · {t.times} times</span>}
+          {items.filter((t) => t.category === cat).map((t) => {
+            const list = photosByTask.get(t.id) ?? [];
+            const full = list.length >= MAX_PHOTOS;
+            const uploading = uploadingId === t.id;
+            const hidden = hiddenIds.has(t.id);
+            return (
+              <div key={t.id} className="task-row">
+                <div className="task-title">
+                  {t.title}
+                  {t.times > 1 && <span className="hint"> · {t.times} times</span>}
+                </div>
+                <div className="task-slots">
+                  {Array.from({ length: t.times }, (_, i) => {
+                    const slot = i + 1;
+                    const c = doneMap.get(`${t.id}:${slot}`);
+                    return c ? (
+                      <button key={slot} type="button" className="task-slot is-done" onClick={() => undo(t, slot)} title="Click to undo">
+                        ✓ Done · {timeOf(c.done_at)}
+                      </button>
+                    ) : (
+                      <button
+                        key={slot}
+                        type="button"
+                        className="task-slot"
+                        disabled={busyKey === `${t.id}:${slot}`}
+                        onClick={() => mark(t, slot)}
+                      >
+                        {t.times > 1 ? `#${slot} ` : ''}Mark done
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="photo-section">
+                  <div className="photo-bar">
+                    <label className={`button ${full || uploading ? 'is-disabled' : ''}`}>
+                      {uploading ? 'Uploading...' : '+ Attach photo'}
+                      <input type="file" accept="image/*" multiple hidden disabled={full || uploading} onChange={(e) => attach(t, e)} />
+                    </label>
+                    <span className="hint">{list.length} of {MAX_PHOTOS} photos</span>
+                    {list.length > 0 && (
+                      <button type="button" className="link-button" onClick={() => toggleHidden(t.id)}>
+                        {hidden ? 'Show photos' : 'Hide photos'}
+                      </button>
+                    )}
+                  </div>
+                  {list.length > 0 && !hidden && (
+                    <div className="photo-grid">
+                      {list.map((p, index) => (
+                        <div key={p.id} className="photo-item">
+                          <img
+                            src={p.url}
+                            alt=""
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            title="Click to zoom in"
+                            onClick={() => setViewer({ templateId: t.id, index })}
+                          />
+                          <button type="button" className="photo-del" onClick={() => removePhoto(p)} title="Delete this photo" aria-label="Delete this photo">✕</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="task-slots">
-                {Array.from({ length: t.times }, (_, i) => {
-                  const slot = i + 1;
-                  const c = doneMap.get(`${t.id}:${slot}`);
-                  return c ? (
-                    <button key={slot} type="button" className="task-slot is-done" onClick={() => undo(t, slot)} title="Click to undo">
-                      ✓ Done · {timeOf(c.done_at)}
-                    </button>
-                  ) : (
-                    <button
-                      key={slot}
-                      type="button"
-                      className="task-slot"
-                      disabled={busyKey === `${t.id}:${slot}`}
-                      onClick={() => mark(t, slot)}
-                    >
-                      {t.times > 1 ? `#${slot} ` : ''}Mark done
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ))}
       <p className="hint">The list updates by itself every {REFRESH_SECONDS} seconds. A new day starts at midnight (Vietnam time).</p>
+
+      <Lightbox images={viewerImages} index={viewer ? viewer.index : null} onClose={closeViewer} onChange={changeViewer} />
     </>
   );
 }

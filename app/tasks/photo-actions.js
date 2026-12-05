@@ -1,0 +1,106 @@
+'use server';
+
+// Server actions for photos on today's tasks: upload (max 5 per task) and delete.
+
+import { revalidatePath } from 'next/cache';
+import { db } from '../../lib/supabase';
+import { vnDay } from '../../lib/tasks';
+
+const BUCKET = 'task-photos';
+const MAX_PHOTOS = 5;
+const MAX_BYTES = 4 * 1024 * 1024; // the browser shrinks photos first, so this is only a safety net
+
+function refresh() {
+  revalidatePath('/tasks');
+  revalidatePath('/tasks/history');
+}
+
+async function countPhotos(supabase, day, templateId) {
+  const { count, error } = await supabase
+    .from('task_photos')
+    .select('id', { count: 'exact', head: true })
+    .eq('day', day)
+    .eq('template_id', templateId);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+// Returns { photo } or { error, stale }
+export async function uploadTaskPhoto(formData) {
+  try {
+    const day = String(formData.get('day') ?? '');
+    const templateId = Number(formData.get('template_id'));
+    const file = formData.get('file');
+
+    if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
+    if (!templateId) return { error: 'Task not found.' };
+    if (!file || typeof file !== 'object' || !file.size) return { error: 'No photo was received.' };
+    if (!file.type?.startsWith('image/')) return { error: 'Please choose an image file.' };
+    if (file.size > MAX_BYTES) return { error: 'The photo is too large (over 4 MB).' };
+
+    const supabase = db();
+
+    // The task must be on today's plan
+    const { data: planned, error: planError } = await supabase
+      .from('task_plan')
+      .select('times')
+      .eq('day', day)
+      .eq('template_id', templateId)
+      .maybeSingle();
+    if (planError) return { error: planError.message };
+    if (!planned) return { error: 'This task is not on today\'s list any more. The list is refreshing.', stale: true };
+
+    if ((await countPhotos(supabase, day, templateId)) >= MAX_PHOTOS) {
+      return { error: `This task already has ${MAX_PHOTOS} photos.` };
+    }
+
+    const ext = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = `${day}/${templateId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    if (uploadError) return { error: 'Upload failed: ' + uploadError.message };
+    const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+
+    const { data: photo, error: insertError } = await supabase
+      .from('task_photos')
+      .insert({ day, template_id: templateId, path, url })
+      .select('id, template_id, url')
+      .single();
+    if (insertError) {
+      await supabase.storage.from(BUCKET).remove([path]);
+      return { error: insertError.message };
+    }
+
+    // Two people can upload at the same moment: check again and keep only 5
+    if ((await countPhotos(supabase, day, templateId)) > MAX_PHOTOS) {
+      await supabase.from('task_photos').delete().eq('id', photo.id);
+      await supabase.storage.from(BUCKET).remove([path]);
+      return { error: `This task already has ${MAX_PHOTOS} photos.` };
+    }
+
+    refresh();
+    return { photo };
+  } catch (err) {
+    return { error: err.message };
+  }
+}
+
+// Returns { ok } or { error }
+export async function deleteTaskPhoto(photoId) {
+  try {
+    const supabase = db();
+    const id = Number(photoId);
+    const { data: photo, error } = await supabase.from('task_photos').select('id, path').eq('id', id).maybeSingle();
+    if (error) return { error: error.message };
+    if (!photo) {
+      refresh();
+      return { ok: true }; // it was already deleted
+    }
+    const { error: deleteError } = await supabase.from('task_photos').delete().eq('id', id);
+    if (deleteError) return { error: deleteError.message };
+    await supabase.storage.from(BUCKET).remove([photo.path]);
+    refresh();
+    return { ok: true };
+  } catch (err) {
+    return { error: err.message };
+  }
+}
