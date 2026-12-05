@@ -1,0 +1,85 @@
+import Link from 'next/link';
+import { connection } from 'next/server';
+import { db } from '../../../lib/supabase';
+import { addTemplate, updateTemplate, archiveTemplate, restoreTemplate } from '../actions';
+
+const CATEGORY_IDEAS = ['Social media', 'Partners', 'Workshop', 'Customers', 'Other'];
+
+function TemplateFields({ t = {} }) {
+  return (
+    <>
+      <label className="tm-title">Task <input name="title" required defaultValue={t.title ?? ''} placeholder="e.g. Comment on Facebook" /></label>
+      <label>Group <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
+      <label className="tm-small">Times / day <input name="times_per_day" type="number" min={1} max={20} defaultValue={t.times_per_day ?? 1} /></label>
+      <label className="tm-small">Order <input name="sort_order" type="number" defaultValue={t.sort_order ?? 0} /></label>
+    </>
+  );
+}
+
+export default async function ManageTasks() {
+  await connection();
+  const { data: templates, error } = await db().from('task_templates').select('*').order('sort_order').order('id');
+  if (error) return <p className="notice">Database error: {error.message}</p>;
+  const active = templates.filter((t) => !t.archived_at);
+  const archived = templates.filter((t) => t.archived_at);
+
+  return (
+    <>
+      <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
+      <div className="page-head">
+        <h1>Manage tasks</h1>
+        <Link href="/tasks/plan" className="button primary">Plan tasks for a day</Link>
+      </div>
+      <p className="hint">
+        This is your task list. It only holds the tasks you can choose from. To decide which tasks are done on a
+        certain day, use &quot;Plan tasks for a day&quot;.
+      </p>
+      <datalist id="task-categories">
+        {CATEGORY_IDEAS.map((c) => <option key={c} value={c} />)}
+      </datalist>
+
+      <form action={addTemplate} className="card tm-row">
+        <TemplateFields />
+        <button type="submit" className="primary">+ Add task</button>
+      </form>
+      <p className="hint">
+        &quot;Times / day&quot; = 3 makes 3 separate boxes, for example 3 comments. It is the starting number when you
+        plan a day, and you can change it for each day. Lower &quot;Order&quot; numbers show first.
+      </p>
+
+      <div className="card">
+        <h2>Task list ({active.length})</h2>
+        {active.map((t) => (
+          <div key={t.id} className="tm-item">
+            <form action={updateTemplate} className="tm-row">
+              <input type="hidden" name="id" value={t.id} />
+              <TemplateFields t={t} />
+              <button type="submit">Save</button>
+            </form>
+            <form action={archiveTemplate}>
+              <input type="hidden" name="id" value={t.id} />
+              <button type="submit" className="danger">Remove</button>
+            </form>
+          </div>
+        ))}
+      </div>
+
+      {archived.length > 0 && (
+        <details className="card">
+          <summary className="settings-summary">Removed tasks ({archived.length})</summary>
+          <p className="hint">
+            A removed task does not show on the lists of today or the future. Its history stays in History and Report.
+            Restore puts it back in the task list.
+          </p>
+          {archived.map((t) => (
+            <form key={t.id} action={restoreTemplate} className="tm-archived">
+              <input type="hidden" name="id" value={t.id} />
+              <span>{t.title} <span className="hint">({t.category}, {t.times_per_day}×)</span></span>
+              <button type="submit">Restore</button>
+            </form>
+          ))}
+        </details>
+      )}
+    </>
+  );
+}

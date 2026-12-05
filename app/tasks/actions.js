@@ -1,0 +1,154 @@
+'use server';
+
+// Server actions for daily team tasks.
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { db } from '../../lib/supabase';
+import { vnDay } from '../../lib/tasks';
+import { isDay, clampTimes } from '../../lib/task-plan';
+
+function refresh() {
+  for (const path of ['/tasks', '/tasks/plan', '/tasks/history', '/tasks/manage', '/tasks/report']) {
+    revalidatePath(path);
+  }
+}
+
+// ---------- Today's board ----------
+
+// Mark one box done. Returns { ok } or { already } or { error, stale }.
+export async function completeTask(day, templateId, slot) {
+  if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
+  const row = { template_id: Number(templateId), slot: Number(slot) || 1, day };
+  const supabase = db();
+
+  // The task must be on today's plan
+  const { data: planned, error: planError } = await supabase
+    .from('task_plan')
+    .select('times')
+    .eq('day', day)
+    .eq('template_id', row.template_id)
+    .maybeSingle();
+  if (planError) return { error: planError.message };
+  if (!planned || row.slot < 1 || row.slot > planned.times) {
+    return { error: 'This task is not on today\'s list any more. The list is refreshing.', stale: true };
+  }
+
+  const { error } = await supabase.from('task_completions').insert(row);
+  if (error) {
+    if (error.code === '23505') {
+      refresh();
+      return { already: true }; // someone else was faster
+    }
+    return { error: error.message };
+  }
+  refresh();
+  return { ok: true };
+}
+
+// Undo a box for today (for mistakes)
+export async function undoTask(day, templateId, slot) {
+  if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
+  const { error } = await db()
+    .from('task_completions')
+    .delete()
+    .eq('template_id', Number(templateId))
+    .eq('day', day)
+    .eq('slot', Number(slot) || 1);
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: true };
+}
+
+// ---------- Plan a day ----------
+
+// Save the tasks ticked for one day
+export async function savePlan(formData) {
+  const day = String(formData.get('day') ?? '');
+  if (!isDay(day)) redirect('/tasks/plan');
+
+  const ids = [...new Set(formData.getAll('include').map(Number).filter(Boolean))];
+  const rows = ids.map((id) => ({ day, template_id: id, times: clampTimes(formData.get(`times_${id}`)) }));
+  const supabase = db();
+
+  if (rows.length) {
+    const { error } = await supabase.from('task_plan').upsert(rows, { onConflict: 'day,template_id' });
+    if (error) throw new Error(error.message);
+  }
+  // Tasks that are not ticked any more leave the plan. Boxes already done stay saved, but do not count.
+  let remove = supabase.from('task_plan').delete().eq('day', day);
+  if (ids.length) remove = remove.not('template_id', 'in', `(${ids.join(',')})`);
+  const { error: removeError } = await remove;
+  if (removeError) throw new Error(removeError.message);
+
+  refresh();
+  redirect(`/tasks/plan?day=${day}&saved=1`);
+}
+
+// Copy the tasks of another day into this day (tasks already there stay as they are)
+export async function copyPlan(formData) {
+  const day = String(formData.get('day') ?? '');
+  const from = String(formData.get('from') ?? '');
+  if (!isDay(day)) redirect('/tasks/plan');
+  if (!isDay(from) || from === day) redirect(`/tasks/plan?day=${day}&error=from`);
+
+  const supabase = db();
+  const { data: source, error } = await supabase
+    .from('task_plan')
+    .select('template_id, times, task_templates(archived_at)')
+    .eq('day', from);
+  if (error) throw new Error(error.message);
+  const rows = source
+    .filter((r) => !r.task_templates?.archived_at)
+    .map((r) => ({ day, template_id: r.template_id, times: r.times }));
+  if (!rows.length) redirect(`/tasks/plan?day=${day}&error=empty`);
+
+  const { data: added, error: addError } = await supabase
+    .from('task_plan')
+    .upsert(rows, { onConflict: 'day,template_id', ignoreDuplicates: true })
+    .select('template_id');
+  if (addError) throw new Error(addError.message);
+
+  refresh();
+  redirect(`/tasks/plan?day=${day}&copied=${added?.length ?? 0}`);
+}
+
+// ---------- The task list (Manage tasks) ----------
+
+function readTemplateForm(formData) {
+  const text = (name) => String(formData.get(name) ?? '').trim();
+  return {
+    title: text('title') || 'New task',
+    category: text('category') || 'Other',
+    times_per_day: clampTimes(text('times_per_day')),
+    sort_order: Number(text('sort_order')) || 0,
+  };
+}
+
+export async function addTemplate(formData) {
+  const { error } = await db().from('task_templates').insert(readTemplateForm(formData));
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+export async function updateTemplate(formData) {
+  const id = Number(formData.get('id'));
+  const { error } = await db().from('task_templates').update(readTemplateForm(formData)).eq('id', id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+// Remove from the task list, but keep the history
+export async function archiveTemplate(formData) {
+  const id = Number(formData.get('id'));
+  const { error } = await db().from('task_templates').update({ archived_at: new Date().toISOString() }).eq('id', id);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+export async function restoreTemplate(formData) {
+  const id = Number(formData.get('id'));
+  const { error } = await db().from('task_templates').update({ archived_at: null }).eq('id', id);
+  if (error) throw new Error(error.message);
+  refresh();
+}

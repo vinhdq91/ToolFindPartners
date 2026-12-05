@@ -1,0 +1,18 @@
+/* Styles for the plan and history pages of the Tasks feature.
+   The pages import this file themselves, so globals.css does not change. */
+
+.plan-day-nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.plan-day-nav form { display: flex; gap: 8px; align-items: center; }
+.plan-group h2 { font-size: 16px; color: #59636e; margin-bottom: 6px; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #eef0f3; }
+.plan-row label { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; }
+.plan-row input[type='checkbox'] { width: 18px; height: 18px; }
+.plan-times { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #59636e; }
+.plan-times input { width: 70px; }
+.plan-copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.slot-pill { display: inline-block; padding: 6px 12px; border-radius: 6px; border: 1px solid #e3e6ea; background: #f6f7f9; color: #8b949e; font-size: 14px; }
+.slot-pill.is-done { background: #dcf5e3; border-color: #a6dfb6; color: #1a7f37; }
+
+.day-bar { width: 160px; height: 10px; background: #eef0f3; border-radius: 999px; overflow: hidden; }
+.day-bar span { display: block; height: 100%; background: #1a7f37; }

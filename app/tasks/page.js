@@ -1,0 +1,59 @@
+import Link from 'next/link';
+import { connection } from 'next/server';
+import { db } from '../../lib/supabase';
+import { vnDay, prettyDay } from '../../lib/tasks';
+import TaskBoard from './TaskBoard';
+
+export default async function TasksToday() {
+  await connection(); // always read fresh data, never a saved copy
+  const today = vnDay();
+  const supabase = db();
+
+  const [{ data: planRows, error }, { data: completions, error: doneError }] = await Promise.all([
+    supabase
+      .from('task_plan')
+      .select('times, task_templates(id, title, category, sort_order, archived_at)')
+      .eq('day', today),
+    supabase.from('task_completions').select('template_id, slot, done_at').eq('day', today),
+  ]);
+  if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
+
+  // Tasks removed from the task list do not show any more
+  const items = planRows
+    .filter((p) => p.task_templates && !p.task_templates.archived_at)
+    .map((p) => ({
+      id: p.task_templates.id,
+      title: p.task_templates.title,
+      category: p.task_templates.category,
+      sort_order: p.task_templates.sort_order,
+      times: p.times,
+    }))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Today&apos;s tasks</h1>
+          <p className="hint" style={{ margin: 0 }}>{prettyDay(today)}</p>
+        </div>
+        <div className="actions">
+          <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan tasks</Link>
+          <Link href="/tasks/history" className="button">History</Link>
+          <Link href="/tasks/report" className="button">Report</Link>
+          <Link href="/tasks/manage" className="button">Manage tasks</Link>
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="card">
+          <p>No tasks are planned for today.</p>
+          <p className="hint">Choose today&apos;s tasks from your task list. You can also copy the tasks of another day.</p>
+          <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan today&apos;s tasks</Link>
+        </div>
+      ) : (
+        <TaskBoard day={today} items={items} completions={completions} />
+      )}
+    </>
+  );
+}

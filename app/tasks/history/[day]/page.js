@@ -1,0 +1,86 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
+import { db } from '../../../../lib/supabase';
+import { vnDay, prettyDay, vnTime } from '../../../../lib/tasks';
+import { isDay, shiftDay } from '../../../../lib/task-plan';
+import '../../tasks.css';
+
+export default async function DayDetailsPage({ params }) {
+  await connection();
+  const { day } = await params;
+  if (!isDay(day)) notFound();
+  const today = vnDay();
+  const supabase = db();
+
+  const [{ data: planRows, error }, { data: completions, error: doneError }] = await Promise.all([
+    supabase.from('task_plan').select('times, task_templates(id, title, category, sort_order, archived_at)').eq('day', day),
+    supabase.from('task_completions').select('template_id, slot, done_at').eq('day', day),
+  ]);
+  if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
+
+  const items = planRows
+    .filter((p) => p.task_templates)
+    .map((p) => ({ ...p.task_templates, times: p.times }))
+    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  const doneMap = new Map(completions.map((c) => [`${c.template_id}:${c.slot}`, c]));
+
+  const total = items.reduce((sum, t) => sum + t.times, 0);
+  const done = items.reduce(
+    (sum, t) => sum + Array.from({ length: t.times }, (_, i) => doneMap.has(`${t.id}:${i + 1}`)).filter(Boolean).length,
+    0
+  );
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  const categories = [...new Set(items.map((t) => t.category))];
+
+  return (
+    <>
+      <p><Link href="/tasks/history">← Back to history</Link></p>
+      <div className="page-head">
+        <div>
+          <h1>{prettyDay(day)}</h1>
+          <p className="hint" style={{ margin: 0 }}>
+            {day > today ? 'Planned for the future' : `${done} of ${total} tasks done (${percent}%)`}
+          </p>
+        </div>
+        <div className="actions">
+          <Link href={`/tasks/history/${shiftDay(day, -1)}`} className="button">← Day before</Link>
+          <Link href={`/tasks/history/${shiftDay(day, 1)}`} className="button">Day after →</Link>
+          <Link href={`/tasks/plan?day=${day}`} className="button primary">Edit plan</Link>
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="card">
+          <p>No tasks were planned for this day.</p>
+          <Link href={`/tasks/plan?day=${day}`} className="button">Plan this day</Link>
+        </div>
+      ) : (
+        categories.map((cat) => (
+          <div key={cat} className="card task-group">
+            <h2>{cat}</h2>
+            {items.filter((t) => t.category === cat).map((t) => (
+              <div key={t.id} className="task-row">
+                <div className="task-title">
+                  {t.title}
+                  {t.times > 1 && <span className="hint"> · {t.times} times</span>}
+                  {t.archived_at && <span className="hint"> (removed from the task list)</span>}
+                </div>
+                <div className="task-slots">
+                  {Array.from({ length: t.times }, (_, i) => {
+                    const c = doneMap.get(`${t.id}:${i + 1}`);
+                    return (
+                      <span key={i} className={`slot-pill ${c ? 'is-done' : ''}`}>
+                        {c ? `✓ Done · ${vnTime(c.done_at)}` : day > today ? 'Planned' : 'Not done'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ))
+      )}
+    </>
+  );
+}
