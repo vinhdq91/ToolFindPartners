@@ -1,8 +1,9 @@
 // The form fields shared by "New campaign" and "Edit campaign".
+// A campaign can include many landing pages: tick the ones you want.
 import Link from 'next/link';
 import { CAMPAIGN_KINDS, CAMPAIGN_STATUSES } from '../../lib/campaigns';
 
-export default function CampaignFields({ campaign = {}, pages = [] }) {
+export default function CampaignFields({ campaign = {}, pages = [], selectedIds = [] }) {
   return (
     <>
       <div className="field">
@@ -50,16 +51,30 @@ export default function CampaignFields({ campaign = {}, pages = [] }) {
         />
       </div>
 
-      <div className="field">
-        <label>Landing page (optional)</label>
-        <select name="landing_page_id" defaultValue={campaign.landing_page_id ?? ''}>
-          <option value="">No landing page</option>
-          {pages.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}{p.status === 'published' ? '' : ' (Draft)'}
-            </option>
-          ))}
-        </select>
+      {/* Not inside "field", so the check boxes keep their normal size */}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 13, color: '#59636e', marginBottom: 4 }}>Landing pages (optional, tick as many as you want)</div>
+        {pages.length === 0 ? (
+          <p className="hint">You have no landing pages yet.</p>
+        ) : (
+          <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #cdd3da', borderRadius: 6, padding: '6px 12px', background: '#fff' }}>
+            {pages.map((p) => (
+              <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0', cursor: 'pointer', fontSize: 14, color: '#1f2328' }}>
+                <input
+                  type="checkbox"
+                  name="landing_page_ids"
+                  value={p.id}
+                  defaultChecked={selectedIds.includes(p.id)}
+                  style={{ width: 18, height: 18, flex: 'none' }}
+                />
+                <span>
+                  {p.title}
+                  {p.status === 'published' ? '' : <span className="hint"> (Draft)</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
         <p className="hint">
           Landing pages are made in the Landing pages tab. A Draft page cannot be opened by partners until you publish it.{' '}
           <Link href="/landing/new">Create a new landing page</Link>

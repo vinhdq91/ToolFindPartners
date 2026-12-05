@@ -9,10 +9,10 @@ import {
   durationText,
   daysLeftText,
   dateWarning,
+  isOver,
 } from '../../lib/campaigns';
 import { deleteCampaign } from './actions';
 import DeleteButton from '../landing/DeleteButton';
-import LinkButtons from '../landing/LinkButtons';
 
 export default async function CampaignsPage({ searchParams }) {
   await connection(); // always show fresh data
@@ -22,7 +22,7 @@ export default async function CampaignsPage({ searchParams }) {
 
   const { data: campaigns, error } = await db()
     .from('campaigns')
-    .select('*, landing_pages(id, title, slug, status)')
+    .select('*, campaign_landing_pages(landing_pages(id, title, slug, status))')
     .order('start_date', { ascending: false, nullsFirst: true })
     .order('id', { ascending: false });
   if (error) return <p className="notice">Database error: {error.message}</p>;
@@ -58,7 +58,7 @@ export default async function CampaignsPage({ searchParams }) {
           <p>{campaigns.length === 0 ? 'No campaigns yet.' : 'No campaigns with this status.'}</p>
           {campaigns.length === 0 && (
             <p className="hint">
-              Make a campaign for a sale, a challenge or an event. You can connect a landing page to it.
+              Make a campaign for a sale, a challenge or an event. You can add landing pages to it, and write a review when it ends.
             </p>
           )}
         </div>
@@ -69,15 +69,17 @@ export default async function CampaignsPage({ searchParams }) {
               <th>Campaign</th>
               <th>Dates</th>
               <th>Status</th>
-              <th>Landing page</th>
+              <th>Landing pages</th>
+              <th>Success</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {shown.map((c) => {
-              const page = c.landing_pages;
+              const pages = (c.campaign_landing_pages ?? []).map((x) => x.landing_pages).filter(Boolean);
               const warning = dateWarning(c, today);
               const left = daysLeftText(c, today);
+              const rated = c.success_percent !== null && c.success_percent !== undefined;
               return (
                 <tr key={c.id}>
                   <td>
@@ -98,18 +100,29 @@ export default async function CampaignsPage({ searchParams }) {
                     {warning && <div className="hint" style={{ color: '#b42318' }}>{warning}</div>}
                   </td>
                   <td>
-                    {page ? (
+                    {pages.length === 0 ? (
+                      <span className="muted">None</span>
+                    ) : (
+                      pages.map((p) => (
+                        <div key={p.id}>
+                          <Link href={`/landing/${p.id}`}>{p.title}</Link>
+                          {p.status !== 'published' && <span className="hint"> (Draft)</span>}
+                        </div>
+                      ))
+                    )}
+                  </td>
+                  <td>
+                    {rated ? (
                       <>
-                        <Link href={`/landing/${page.id}`}>{page.title}</Link>
-                        {page.status !== 'published' && (
-                          <div className="hint">Still a Draft: partners cannot open it</div>
-                        )}
-                        <div className="actions" style={{ marginTop: 6 }}>
-                          <LinkButtons slug={page.slug} status={page.status} />
+                        <strong>{c.success_percent}%</strong>
+                        <div style={{ width: 110, height: 8, background: '#eef0f3', borderRadius: 999, overflow: 'hidden', marginTop: 4 }}>
+                          <div style={{ width: `${c.success_percent}%`, height: '100%', background: '#1a7f37' }} />
                         </div>
                       </>
+                    ) : isOver(c, today) ? (
+                      <Link href={`/campaigns/${c.id}#review`} style={{ color: '#9a6700' }}>Write the review</Link>
                     ) : (
-                      <span className="muted">None</span>
+                      <span className="muted">-</span>
                     )}
                   </td>
                   <td>
@@ -117,7 +130,7 @@ export default async function CampaignsPage({ searchParams }) {
                       <Link href={`/campaigns/${c.id}`} className="button">Edit</Link>
                       <form action={deleteCampaign}>
                         <input type="hidden" name="id" value={c.id} />
-                        <DeleteButton question={`Delete "${c.title}"? This cannot be undone. The landing page is not deleted.`} />
+                        <DeleteButton question={`Delete "${c.title}"? This cannot be undone. The landing pages are not deleted.`} />
                       </form>
                     </div>
                   </td>
