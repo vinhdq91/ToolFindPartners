@@ -27,6 +27,16 @@ export default async function CampaignsPage({ searchParams }) {
     .order('id', { ascending: false });
   if (error) return <p className="notice">Database error: {error.message}</p>;
 
+  // Task progress of each campaign (if the task table is not made yet, this stays empty)
+  const { data: taskRows } = await db().from('campaign_tasks').select('campaign_id, done');
+  const taskStats = new Map();
+  for (const t of taskRows ?? []) {
+    const stat = taskStats.get(t.campaign_id) ?? { total: 0, done: 0 };
+    stat.total += 1;
+    if (t.done) stat.done += 1;
+    taskStats.set(t.campaign_id, stat);
+  }
+
   const shown = status === 'all' ? campaigns : campaigns.filter((c) => c.status === status);
   const count = (s) => campaigns.filter((c) => c.status === s).length;
 
@@ -85,6 +95,9 @@ export default async function CampaignsPage({ searchParams }) {
                   <td>
                     <Link href={`/campaigns/${c.id}`}>{c.title}</Link>
                     <div className="hint">{CAMPAIGN_KINDS[c.kind] ?? c.kind}</div>
+                    {taskStats.get(c.id) && (
+                      <div className="hint">Tasks: {taskStats.get(c.id).done} of {taskStats.get(c.id).total} done</div>
+                    )}
                     {c.content && (
                       <div className="hint">{c.content.length > 110 ? c.content.slice(0, 110) + '...' : c.content}</div>
                     )}

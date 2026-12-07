@@ -16,6 +16,7 @@ import {
 import { updateCampaign, deleteCampaign, saveReview, endCampaign } from '../actions';
 import CampaignFields from '../CampaignFields';
 import SuccessInput from '../SuccessInput';
+import CampaignTasks from '../CampaignTasks';
 import DeleteButton from '../../landing/DeleteButton';
 import LinkButtons from '../../landing/LinkButtons';
 
@@ -39,6 +40,13 @@ export default async function EditCampaignPage({ params, searchParams }) {
   if (!campaign) notFound();
 
   const { data: allPages } = await supabase.from('landing_pages').select('id, title, status').order('title');
+  // If the task table is not made yet, the page still works with an empty list
+  const { data: taskRows } = await supabase
+    .from('campaign_tasks')
+    .select('*')
+    .eq('campaign_id', campaign.id)
+    .order('sort_order')
+    .order('id');
   const today = vnDay();
   const pages = (campaign.campaign_landing_pages ?? []).map((x) => x.landing_pages).filter(Boolean);
   const warning = dateWarning(campaign, today);
@@ -107,6 +115,8 @@ export default async function EditCampaignPage({ params, searchParams }) {
           </div>
         </div>
       </div>
+
+      <CampaignTasks campaignId={campaign.id} tasks={taskRows ?? []} />
 
       <div id="review">
         {over ? (

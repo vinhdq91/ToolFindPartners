@@ -122,6 +122,7 @@ function readTemplateForm(formData) {
     category: text('category') || 'Other',
     times_per_day: clampTimes(text('times_per_day')),
     sort_order: Number(text('sort_order')) || 0,
+    description: text('description') || null,
   };
 }
 

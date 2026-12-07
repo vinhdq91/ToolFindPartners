@@ -176,9 +176,12 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
             const hidden = hiddenIds.has(t.id);
             return (
               <div key={t.id} className="task-row">
-                <div className="task-title">
+                <div className="task-title" style={{ flex: '1 1 260px' }}>
                   {t.title}
                   {t.times > 1 && <span className="hint"> · {t.times} times</span>}
+                  {t.description && (
+                    <div className="hint" style={{ whiteSpace: 'pre-line', fontWeight: 400, marginTop: 2 }}>{t.description}</div>
+                  )}
                 </div>
                 <div className="task-slots">
                   {Array.from({ length: t.times }, (_, i) => {

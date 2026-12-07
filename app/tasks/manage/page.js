@@ -12,6 +12,10 @@ function TemplateFields({ t = {} }) {
       <label>Group <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
       <label className="tm-small">Times / day <input name="times_per_day" type="number" min={1} max={20} defaultValue={t.times_per_day ?? 1} /></label>
       <label className="tm-small">Order <input name="sort_order" type="number" defaultValue={t.sort_order ?? 0} /></label>
+      <label style={{ flexBasis: '100%' }}>
+        Description (optional): how to do this task, rules, examples
+        <textarea name="description" rows={2} defaultValue={t.description ?? ''} />
+      </label>
     </>
   );
 }
