@@ -16,6 +16,15 @@ function TemplateFields({ t = {} }) {
         Description (optional): how to do this task, rules, examples
         <textarea name="description" rows={2} defaultValue={t.description ?? ''} />
       </label>
+      <label style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          name="require_photo"
+          defaultChecked={Boolean(t.require_photo)}
+          style={{ width: 18, height: 18, flex: 'none' }}
+        />
+        Require upload images: nobody can mark this task done until at least 1 photo is attached
+      </label>
     </>
   );
 }

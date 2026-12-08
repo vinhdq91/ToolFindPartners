@@ -34,6 +34,23 @@ export async function completeTask(day, templateId, slot) {
     return { error: 'This task is not on today\'s list any more. The list is refreshing.', stale: true };
   }
 
+  // A task that needs a photo can only be marked done after at least 1 photo is attached today
+  const { data: template, error: templateError } = await supabase
+    .from('task_templates')
+    .select('require_photo')
+    .eq('id', row.template_id)
+    .maybeSingle();
+  if (templateError) return { error: templateError.message };
+  if (template?.require_photo) {
+    const { count, error: photoError } = await supabase
+      .from('task_photos')
+      .select('id', { count: 'exact', head: true })
+      .eq('day', day)
+      .eq('template_id', row.template_id);
+    if (photoError) return { error: photoError.message };
+    if (!count) return { error: 'This task needs at least 1 photo before it can be marked done. Attach a photo first.' };
+  }
+
   const { error } = await supabase.from('task_completions').insert(row);
   if (error) {
     if (error.code === '23505') {
@@ -123,6 +140,7 @@ function readTemplateForm(formData) {
     times_per_day: clampTimes(text('times_per_day')),
     sort_order: Number(text('sort_order')) || 0,
     description: text('description') || null,
+    require_photo: formData.get('require_photo') !== null, // a ticked check box is sent, an empty one is not
   };
 }
 

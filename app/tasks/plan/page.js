@@ -15,7 +15,7 @@ export default async function PlanPage({ searchParams }) {
 
   const [{ data: templates, error }, { data: plan, error: planError }, { data: completions, error: doneError }] =
     await Promise.all([
-      supabase.from('task_templates').select('id, title, description, category, times_per_day, sort_order, archived_at').order('sort_order').order('id'),
+      supabase.from('task_templates').select('id, title, description, require_photo, category, times_per_day, sort_order, archived_at').order('sort_order').order('id'),
       supabase.from('task_plan').select('template_id, times').eq('day', day),
       supabase.from('task_completions').select('template_id').eq('day', day),
     ]);
@@ -85,6 +85,7 @@ export default async function PlanPage({ searchParams }) {
                     <span>
                       {t.title}
                       {t.archived_at && <span className="hint"> (removed from the task list)</span>}
+                      {t.require_photo && <span className="badge replied" style={{ marginLeft: 8 }}>Photo required</span>}
                       {doneCount.get(t.id) > 0 && <span className="hint"> · {doneCount.get(t.id)} already done</span>}
                       {t.description && (
                         <span className="hint" style={{ display: 'block', whiteSpace: 'pre-line' }}>{t.description}</span>

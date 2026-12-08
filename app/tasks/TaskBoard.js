@@ -11,7 +11,7 @@ import { compressImage, tooBig } from '../../lib/compress';
 import Lightbox from '../../components/Lightbox';
 
 const REFRESH_SECONDS = 15;
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 10;
 // Task photos are made a bit smaller than website photos, to save storage space
 const PHOTO_SIZE = { maxSide: 1400, quality: 0.78, skipBelow: 350 * 1024 };
 
@@ -174,11 +174,13 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
             const full = list.length >= MAX_PHOTOS;
             const uploading = uploadingId === t.id;
             const hidden = hiddenIds.has(t.id);
+            const needsPhoto = Boolean(t.requirePhoto) && list.length === 0; // cannot be marked done yet
             return (
               <div key={t.id} className="task-row">
                 <div className="task-title" style={{ flex: '1 1 260px' }}>
                   {t.title}
                   {t.times > 1 && <span className="hint"> · {t.times} times</span>}
+                  {t.requirePhoto && <span className="badge replied" style={{ marginLeft: 8 }}>Photo required</span>}
                   {t.description && (
                     <div className="hint" style={{ whiteSpace: 'pre-line', fontWeight: 400, marginTop: 2 }}>{t.description}</div>
                   )}
@@ -196,7 +198,9 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                         key={slot}
                         type="button"
                         className="task-slot"
-                        disabled={busyKey === `${t.id}:${slot}`}
+                        disabled={needsPhoto || busyKey === `${t.id}:${slot}`}
+                        title={needsPhoto ? 'Attach at least 1 photo first' : undefined}
+                        style={needsPhoto ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                         onClick={() => mark(t, slot)}
                       >
                         {t.times > 1 ? `#${slot} ` : ''}Mark done
@@ -212,6 +216,9 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                       <input type="file" accept="image/*" multiple hidden disabled={full || uploading} onChange={(e) => attach(t, e)} />
                     </label>
                     <span className="hint">{list.length} of {MAX_PHOTOS} photos</span>
+                    {needsPhoto && (
+                      <span style={{ color: '#9a6700', fontSize: 13 }}>Attach at least 1 photo to mark this task done.</span>
+                    )}
                     {list.length > 0 && (
                       <button type="button" className="link-button" onClick={() => toggleHidden(t.id)}>
                         {hidden ? 'Show photos' : 'Hide photos'}

@@ -12,7 +12,7 @@ export default async function TasksToday() {
   const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
     supabase
       .from('task_plan')
-      .select('times, task_templates(id, title, description, category, sort_order, archived_at)')
+      .select('times, task_templates(id, title, description, require_photo, category, sort_order, archived_at)')
       .eq('day', today),
     supabase.from('task_completions').select('template_id, slot, done_at').eq('day', today),
     // If the photo table is not made yet, the board still works without photos
@@ -28,6 +28,7 @@ export default async function TasksToday() {
       title: p.task_templates.title,
       category: p.task_templates.category,
       description: p.task_templates.description,
+      requirePhoto: p.task_templates.require_photo,
       sort_order: p.task_templates.sort_order,
       times: p.times,
     }))

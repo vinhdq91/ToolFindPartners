@@ -1,13 +1,13 @@
 'use server';
 
-// Server actions for photos on today's tasks: upload (max 5 per task) and delete.
+// Server actions for photos on today's tasks: upload (max 10 per task) and delete.
 
 import { revalidatePath } from 'next/cache';
 import { db } from '../../lib/supabase';
 import { vnDay } from '../../lib/tasks';
 
 const BUCKET = 'task-photos';
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 10;
 const MAX_BYTES = 4 * 1024 * 1024; // the browser shrinks photos first, so this is only a safety net
 
 function refresh() {
@@ -89,12 +89,29 @@ export async function deleteTaskPhoto(photoId) {
   try {
     const supabase = db();
     const id = Number(photoId);
-    const { data: photo, error } = await supabase.from('task_photos').select('id, path').eq('id', id).maybeSingle();
+    const { data: photo, error } = await supabase.from('task_photos').select('id, path, day, template_id').eq('id', id).maybeSingle();
     if (error) return { error: error.message };
     if (!photo) {
       refresh();
       return { ok: true }; // it was already deleted
     }
+    // A task that needs a photo keeps at least 1 photo while one of its boxes is marked done
+    const { data: template } = await supabase
+      .from('task_templates')
+      .select('require_photo')
+      .eq('id', photo.template_id)
+      .maybeSingle();
+    if (template?.require_photo && (await countPhotos(supabase, photo.day, photo.template_id)) <= 1) {
+      const { count: doneBoxes } = await supabase
+        .from('task_completions')
+        .select('id', { count: 'exact', head: true })
+        .eq('day', photo.day)
+        .eq('template_id', photo.template_id);
+      if (doneBoxes) {
+        return { error: 'This task needs at least 1 photo while it is marked done. Add the new photo first, or undo the done box.' };
+      }
+    }
+
     const { error: deleteError } = await supabase.from('task_photos').delete().eq('id', id);
     if (deleteError) return { error: deleteError.message };
     await supabase.storage.from(BUCKET).remove([photo.path]);
