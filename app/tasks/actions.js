@@ -7,12 +7,15 @@ import { redirect } from 'next/navigation';
 import { db } from '../../lib/supabase';
 import { vnDay } from '../../lib/tasks';
 import { isDay, clampTimes } from '../../lib/task-plan';
-import { isManager } from '../../lib/manager';
+import { keyIsValid, withKey } from '../../lib/manager';
 import { markDayPlanned } from '../../lib/auto-plan';
 
-// Plan and task-list changes need the manager code. Without it, go back to the page (it shows the code popup).
-async function managerOnly(back) {
-  if (!(await isManager())) redirect(back);
+// Plan and task-list changes need the manager key (made when the manager code is entered).
+// Without a valid key, go back to the page without the key: it shows the code popup. Returns the key.
+function managerOnly(formData, back) {
+  const key = String(formData.get('k') ?? '');
+  if (!keyIsValid(key)) redirect(back + (back.includes('?') ? '&' : '?') + 'expired=1');
+  return key;
 }
 
 function refresh() {
@@ -92,7 +95,7 @@ export async function undoTask(day, templateId, slot) {
 export async function savePlan(formData) {
   const day = String(formData.get('day') ?? '');
   if (!isDay(day)) redirect('/tasks/plan');
-  await managerOnly(`/tasks/plan?day=${day}`);
+  const key = managerOnly(formData, `/tasks/plan?day=${day}`);
 
   const ids = [...new Set(formData.getAll('include').map(Number).filter(Boolean))];
   const rows = ids.map((id) => ({ day, template_id: id, times: clampTimes(formData.get(`times_${id}`)) }));
@@ -110,7 +113,7 @@ export async function savePlan(formData) {
   await markDayPlanned(supabase, day); // the manager decided this day: do not copy tasks into it automatically
 
   refresh();
-  redirect(`/tasks/plan?day=${day}&saved=1`);
+  redirect(withKey(`/tasks/plan?day=${day}&saved=1`, key));
 }
 
 // Copy the tasks of another day into this day (tasks already there stay as they are)
@@ -118,8 +121,8 @@ export async function copyPlan(formData) {
   const day = String(formData.get('day') ?? '');
   const from = String(formData.get('from') ?? '');
   if (!isDay(day)) redirect('/tasks/plan');
-  await managerOnly(`/tasks/plan?day=${day}`);
-  if (!isDay(from) || from === day) redirect(`/tasks/plan?day=${day}&error=from`);
+  const key = managerOnly(formData, `/tasks/plan?day=${day}`);
+  if (!isDay(from) || from === day) redirect(withKey(`/tasks/plan?day=${day}&error=from`, key));
 
   const supabase = db();
   const { data: source, error } = await supabase
@@ -130,7 +133,7 @@ export async function copyPlan(formData) {
   const rows = source
     .filter((r) => !r.task_templates?.archived_at)
     .map((r) => ({ day, template_id: r.template_id, times: r.times }));
-  if (!rows.length) redirect(`/tasks/plan?day=${day}&error=empty`);
+  if (!rows.length) redirect(withKey(`/tasks/plan?day=${day}&error=empty`, key));
 
   const { data: added, error: addError } = await supabase
     .from('task_plan')
@@ -140,7 +143,7 @@ export async function copyPlan(formData) {
   await markDayPlanned(supabase, day);
 
   refresh();
-  redirect(`/tasks/plan?day=${day}&copied=${added?.length ?? 0}`);
+  redirect(withKey(`/tasks/plan?day=${day}&copied=${added?.length ?? 0}`, key));
 }
 
 // ---------- The task list (Manage tasks) ----------
@@ -158,14 +161,14 @@ function readTemplateForm(formData) {
 }
 
 export async function addTemplate(formData) {
-  await managerOnly('/tasks/manage');
+  managerOnly(formData, '/tasks/manage');
   const { error } = await db().from('task_templates').insert(readTemplateForm(formData));
   if (error) throw new Error(error.message);
   refresh();
 }
 
 export async function updateTemplate(formData) {
-  await managerOnly('/tasks/manage');
+  managerOnly(formData, '/tasks/manage');
   const id = Number(formData.get('id'));
   const { error } = await db().from('task_templates').update(readTemplateForm(formData)).eq('id', id);
   if (error) throw new Error(error.message);
@@ -174,7 +177,7 @@ export async function updateTemplate(formData) {
 
 // Remove from the task list, but keep the history
 export async function archiveTemplate(formData) {
-  await managerOnly('/tasks/manage');
+  managerOnly(formData, '/tasks/manage');
   const id = Number(formData.get('id'));
   const { error } = await db().from('task_templates').update({ archived_at: new Date().toISOString() }).eq('id', id);
   if (error) throw new Error(error.message);
@@ -182,7 +185,7 @@ export async function archiveTemplate(formData) {
 }
 
 export async function restoreTemplate(formData) {
-  await managerOnly('/tasks/manage');
+  managerOnly(formData, '/tasks/manage');
   const id = Number(formData.get('id'));
   const { error } = await db().from('task_templates').update({ archived_at: null }).eq('id', id);
   if (error) throw new Error(error.message);

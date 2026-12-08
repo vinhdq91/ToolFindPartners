@@ -52,14 +52,14 @@ export default async function DayDetailsPage({ params }) {
         <div className="actions">
           <Link href={`/tasks/history/${shiftDay(day, -1)}`} className="button">← Day before</Link>
           <Link href={`/tasks/history/${shiftDay(day, 1)}`} className="button">Day after →</Link>
-          <Link href={`/tasks/plan?day=${day}`} className="button primary">Edit plan</Link>
+          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button primary">Edit plan</Link>
         </div>
       </div>
 
       {items.length === 0 ? (
         <div className="card">
           <p>No tasks were planned for this day.</p>
-          <Link href={`/tasks/plan?day=${day}`} className="button">Plan this day</Link>
+          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button">Plan this day</Link>
         </div>
       ) : (
         categories.map((cat) => (

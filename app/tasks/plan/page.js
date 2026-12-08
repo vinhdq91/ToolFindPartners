@@ -4,18 +4,20 @@ import { db } from '../../../lib/supabase';
 import { vnDay, prettyDay } from '../../../lib/tasks';
 import { isDay, shiftDay } from '../../../lib/task-plan';
 import { savePlan, copyPlan } from '../actions';
-import { isManager } from '../../../lib/manager';
+import { keyIsValid, withKey } from '../../../lib/manager';
 import { ensureDayPlan } from '../../../lib/auto-plan';
-import CodeGate, { LockButton } from '../CodeGate';
+import CodeGate from '../CodeGate';
 import '../tasks.css';
 
 export default async function PlanPage({ searchParams }) {
   await connection();
-  const { day: dayParam, saved, copied, error: formError, wrong } = await searchParams;
+  const { day: dayParam, saved, copied, error: formError, wrong, expired, k } = await searchParams;
   const today = vnDay();
   const day = isDay(dayParam) ? dayParam : today;
-  if (!(await isManager())) {
-    return <CodeGate back={`/tasks/plan?day=${day}`} wrong={wrong === '1'} title="Plan tasks" />;
+  if (!keyIsValid(k)) {
+    return (
+      <CodeGate back={`/tasks/plan?day=${day}`} wrong={wrong === '1'} expired={expired === '1' || Boolean(k)} title="Plan tasks" />
+    );
   }
   const supabase = db();
   // Today starts with the tasks of the last planned day (the same as Today's tasks page)
@@ -42,17 +44,18 @@ export default async function PlanPage({ searchParams }) {
 
   return (
     <>
-      <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
       <div className="page-head">
         <h1>Plan tasks</h1>
-        <LockButton />
+        <Link href={withKey('/tasks/manage', k)} className="button">Manage tasks</Link>
       </div>
+      <p className="hint">Close this browser tab when you finish. Next time the code is asked again.</p>
 
       <div className="plan-day-nav">
-        <Link href={`/tasks/plan?day=${shiftDay(day, -1)}`} className="button">← Day before</Link>
-        <Link href={`/tasks/plan?day=${today}`} className="button">Today</Link>
-        <Link href={`/tasks/plan?day=${shiftDay(day, 1)}`} className="button">Day after →</Link>
+        <Link href={withKey(`/tasks/plan?day=${shiftDay(day, -1)}`, k)} className="button">← Day before</Link>
+        <Link href={withKey(`/tasks/plan?day=${today}`, k)} className="button">Today</Link>
+        <Link href={withKey(`/tasks/plan?day=${shiftDay(day, 1)}`, k)} className="button">Day after →</Link>
         <form method="get">
+          <input type="hidden" name="k" value={k} />
           <input type="date" name="day" defaultValue={day} required />
           <button type="submit">Go to this day</button>
         </form>
@@ -75,6 +78,7 @@ export default async function PlanPage({ searchParams }) {
 
         <form action={copyPlan} className="plan-copy">
           <input type="hidden" name="day" value={day} />
+          <input type="hidden" name="k" value={k} />
           <span>Copy the tasks of another day:</span>
           <input type="date" name="from" defaultValue={shiftDay(day, -1)} required />
           <button type="submit">Copy tasks</button>
@@ -84,11 +88,12 @@ export default async function PlanPage({ searchParams }) {
       {visible.length === 0 ? (
         <div className="card">
           <p>Your task list is empty.</p>
-          <Link href="/tasks/manage" className="button">Add tasks in Manage tasks</Link>
+          <Link href={withKey('/tasks/manage', k)} className="button">Add tasks in Manage tasks</Link>
         </div>
       ) : (
         <form action={savePlan}>
           <input type="hidden" name="day" value={day} />
+          <input type="hidden" name="k" value={k} />
           {categories.map((cat) => (
             <div key={cat} className="card plan-group">
               <h2>{cat}</h2>

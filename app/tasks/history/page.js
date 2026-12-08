@@ -74,7 +74,7 @@ export default async function HistoryPage({ searchParams }) {
                     )}
                   </td>
                   <td><Link href={`/tasks/history/${r.day}`} className="button">Details</Link></td>
-                  <td><Link href={`/tasks/plan?day=${r.day}`} className="button">Edit plan</Link></td>
+                  <td><Link href={`/tasks/plan?day=${r.day}`} target="_blank" rel="noopener" className="button">Edit plan</Link></td>
                 </tr>
               );
             })}

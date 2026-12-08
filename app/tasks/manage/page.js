@@ -2,14 +2,15 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { db } from '../../../lib/supabase';
 import { addTemplate, updateTemplate, archiveTemplate, restoreTemplate } from '../actions';
-import { isManager } from '../../../lib/manager';
-import CodeGate, { LockButton } from '../CodeGate';
+import { keyIsValid, withKey } from '../../../lib/manager';
+import CodeGate from '../CodeGate';
 
 const CATEGORY_IDEAS = ['Social media', 'Partners', 'Workshop', 'Customers', 'Other'];
 
-function TemplateFields({ t = {} }) {
+function TemplateFields({ t = {}, k }) {
   return (
     <>
+      <input type="hidden" name="k" value={k} />
       <label className="tm-title">Task <input name="title" required defaultValue={t.title ?? ''} placeholder="e.g. Comment on Facebook" /></label>
       <label>Group <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
       <label className="tm-small">Times / day <input name="times_per_day" type="number" min={1} max={20} defaultValue={t.times_per_day ?? 1} /></label>
@@ -33,9 +34,9 @@ function TemplateFields({ t = {} }) {
 
 export default async function ManageTasks({ searchParams }) {
   await connection();
-  const { wrong } = await searchParams;
-  if (!(await isManager())) {
-    return <CodeGate back="/tasks/manage" wrong={wrong === '1'} title="Manage tasks" />;
+  const { wrong, expired, k } = await searchParams;
+  if (!keyIsValid(k)) {
+    return <CodeGate back="/tasks/manage" wrong={wrong === '1'} expired={expired === '1' || Boolean(k)} title="Manage tasks" />;
   }
   const { data: templates, error } = await db().from('task_templates').select('*').order('sort_order').order('id');
   if (error) return <p className="notice">Database error: {error.message}</p>;
@@ -44,14 +45,11 @@ export default async function ManageTasks({ searchParams }) {
 
   return (
     <>
-      <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
       <div className="page-head">
         <h1>Manage tasks</h1>
-        <div className="actions">
-          <Link href="/tasks/plan" className="button primary">Plan tasks for a day</Link>
-          <LockButton />
-        </div>
+        <Link href={withKey('/tasks/plan', k)} className="button primary">Plan tasks for a day</Link>
       </div>
+      <p className="hint">Close this browser tab when you finish. Next time the code is asked again.</p>
       <p className="hint">
         This is your task list. It only holds the tasks you can choose from. To decide which tasks are done on a
         certain day, use &quot;Plan tasks for a day&quot;.
@@ -61,7 +59,7 @@ export default async function ManageTasks({ searchParams }) {
       </datalist>
 
       <form action={addTemplate} className="card tm-row">
-        <TemplateFields />
+        <TemplateFields k={k} />
         <button type="submit" className="primary">+ Add task</button>
       </form>
       <p className="hint">
@@ -75,11 +73,12 @@ export default async function ManageTasks({ searchParams }) {
           <div key={t.id} className="tm-item">
             <form action={updateTemplate} className="tm-row">
               <input type="hidden" name="id" value={t.id} />
-              <TemplateFields t={t} />
+              <TemplateFields t={t} k={k} />
               <button type="submit">Save</button>
             </form>
             <form action={archiveTemplate}>
               <input type="hidden" name="id" value={t.id} />
+              <input type="hidden" name="k" value={k} />
               <button type="submit" className="danger">Remove</button>
             </form>
           </div>
@@ -96,6 +95,7 @@ export default async function ManageTasks({ searchParams }) {
           {archived.map((t) => (
             <form key={t.id} action={restoreTemplate} className="tm-archived">
               <input type="hidden" name="id" value={t.id} />
+              <input type="hidden" name="k" value={k} />
               <span>{t.title} <span className="hint">({t.category}, {t.times_per_day}×)</span></span>
               <button type="submit">Restore</button>
             </form>

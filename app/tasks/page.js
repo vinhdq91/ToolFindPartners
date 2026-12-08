@@ -48,10 +48,10 @@ export default async function TasksToday() {
           <p className="hint" style={{ margin: 0 }}>{prettyDay(today)}</p>
         </div>
         <div className="actions">
-          <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan tasks</Link>
+          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">Plan tasks</Link>
           <Link href="/tasks/history" className="button">History</Link>
           <Link href="/tasks/report" className="button">Report</Link>
-          <Link href="/tasks/manage" className="button">Manage tasks</Link>
+          <Link href="/tasks/manage" target="_blank" rel="noopener" className="button">Manage tasks</Link>
         </div>
       </div>
 
@@ -65,7 +65,7 @@ export default async function TasksToday() {
         <div className="card">
           <p>No tasks are planned for today.</p>
           <p className="hint">Choose today&apos;s tasks from your task list. You can also copy the tasks of another day.</p>
-          <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan today&apos;s tasks</Link>
+          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">Plan today&apos;s tasks</Link>
         </div>
       ) : (
         <TaskBoard

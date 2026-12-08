@@ -1,10 +1,9 @@
 'use server';
 
-// Unlock and lock the manager pages (Plan tasks, Manage tasks).
+// Check the manager code (popup on Plan tasks / Manage tasks).
 
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { MANAGER_COOKIE, MANAGER_DAYS, codeIsRight, managerToken } from '../../lib/manager';
+import { codeIsRight, makeManagerKey } from '../../lib/manager';
 
 // Only go back to a page of the Tasks area
 function safeBack(value) {
@@ -13,27 +12,13 @@ function safeBack(value) {
 }
 
 export async function unlockManager(formData) {
-  const back = safeBack(formData.get('back'));
-  if (!codeIsRight(formData.get('code'))) {
-    const url = new URL(back, 'http://local');
-    url.searchParams.set('wrong', '1');
-    redirect(url.pathname + url.search);
-  }
-  const store = await cookies();
-  store.set(MANAGER_COOKIE, managerToken(), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: MANAGER_DAYS * 24 * 60 * 60,
-    path: '/',
-  });
-  const url = new URL(back, 'http://local');
+  const url = new URL(safeBack(formData.get('back')), 'http://local');
   url.searchParams.delete('wrong');
+  url.searchParams.delete('k');
+  if (codeIsRight(formData.get('code'))) {
+    url.searchParams.set('k', makeManagerKey());
+  } else {
+    url.searchParams.set('wrong', '1');
+  }
   redirect(url.pathname + url.search);
-}
-
-export async function lockManager() {
-  const store = await cookies();
-  store.delete(MANAGER_COOKIE);
-  redirect('/tasks');
 }
