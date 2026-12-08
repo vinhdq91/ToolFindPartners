@@ -25,7 +25,7 @@ export default async function PlanPage({ searchParams }) {
 
   const [{ data: templates, error }, { data: plan, error: planError }, { data: completions, error: doneError }] =
     await Promise.all([
-      supabase.from('task_templates').select('id, title, description, require_photo, category, times_per_day, sort_order, archived_at').order('sort_order').order('id'),
+      supabase.from('task_templates').select('id, title, description, require_photo, category, sort_order, archived_at').order('sort_order').order('id'),
       supabase.from('task_plan').select('template_id, times').eq('day', day),
       supabase.from('task_completions').select('template_id').eq('day', day),
     ]);
@@ -118,7 +118,7 @@ export default async function PlanPage({ searchParams }) {
                       name={`times_${t.id}`}
                       min={1}
                       max={20}
-                      defaultValue={planned.get(t.id) ?? t.times_per_day}
+                      defaultValue={planned.get(t.id) ?? 1}
                     />
                   </span>
                 </div>

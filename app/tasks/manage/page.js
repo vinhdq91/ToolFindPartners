@@ -13,7 +13,6 @@ function TemplateFields({ t = {}, k }) {
       <input type="hidden" name="k" value={k} />
       <label className="tm-title">Task <input name="title" required defaultValue={t.title ?? ''} placeholder="e.g. Comment on Facebook" /></label>
       <label>Group <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
-      <label className="tm-small">Times / day <input name="times_per_day" type="number" min={1} max={20} defaultValue={t.times_per_day ?? 1} /></label>
       <label className="tm-small">Order <input name="sort_order" type="number" defaultValue={t.sort_order ?? 0} /></label>
       <label style={{ flexBasis: '100%' }}>
         Description (optional): how to do this task, rules, examples
@@ -72,8 +71,8 @@ export default async function ManageTasks({ searchParams }) {
         <button type="submit" className="primary">+ Add task</button>
       </form>
       <p className="hint">
-        &quot;Times / day&quot; = 3 makes 3 separate boxes, for example 3 comments. It is the starting number when you
-        plan a day, and you can change it for each day. Lower &quot;Order&quot; numbers show first.
+        Lower &quot;Order&quot; numbers show first. How many times a task is done each day (for example 3 comments)
+        is set in &quot;Plan tasks for a day&quot;.
       </p>
 
       <div className="card">
@@ -105,7 +104,7 @@ export default async function ManageTasks({ searchParams }) {
             <form key={t.id} action={restoreTemplate} className="tm-archived">
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="k" value={k} />
-              <span>{t.title} <span className="hint">({t.category}, {t.times_per_day}×)</span></span>
+              <span>{t.title} <span className="hint">({t.category})</span></span>
               <button type="submit">Restore</button>
             </form>
           ))}

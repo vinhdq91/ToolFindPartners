@@ -154,7 +154,6 @@ function readTemplateForm(formData) {
   return {
     title: text('title') || 'New task',
     category: text('category') || 'Other',
-    times_per_day: clampTimes(text('times_per_day')),
     sort_order: Number(text('sort_order')) || 0,
     description: text('description') || null,
     require_photo: formData.get('require_photo') !== null, // a ticked check box is sent, an empty one is not
@@ -164,7 +163,8 @@ function readTemplateForm(formData) {
 
 export async function addTemplate(formData) {
   managerOnly(formData, '/tasks/manage');
-  const { error } = await db().from('task_templates').insert(readTemplateForm(formData));
+  // Times per day is chosen in Plan tasks; a new task starts at 1
+  const { error } = await db().from('task_templates').insert({ ...readTemplateForm(formData), times_per_day: 1 });
   if (error) throw new Error(error.message);
   refresh();
 }
