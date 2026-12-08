@@ -1,6 +1,17 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getSettings, saveSettings, SETTING_KEYS } from '../../lib/settings';
+import { addStaff, renameStaff, deleteStaff } from './staff-actions';
+import DeleteButton from '../landing/DeleteButton';
+
+const STAFF_MESSAGES = {
+  added: ['ok', 'Name added.'],
+  saved: ['ok', 'Name saved.'],
+  deleted: ['ok', 'Name deleted.'],
+  empty: ['', 'Please write a name.'],
+  exists: ['', 'This name is already in the list.'],
+  missing: ['', 'That name was not found. The list is refreshed.'],
+};
 
 async function save(formData) {
   'use server';
@@ -8,7 +19,6 @@ async function save(formData) {
   await saveSettings({
     [SETTING_KEYS.workshopInfo]: text('workshop_info'),
     [SETTING_KEYS.landingUrl]: text('landing_url'),
-    [SETTING_KEYS.staffNames]: text('staff_names'),
   });
   revalidatePath('/groups');
   revalidatePath('/tasks');
@@ -17,7 +27,8 @@ async function save(formData) {
 }
 
 export default async function SettingsPage({ searchParams }) {
-  const { saved } = await searchParams;
+  const { saved, staff } = await searchParams;
+  const staffMessage = STAFF_MESSAGES[staff];
   const settings = await getSettings();
 
   return (
@@ -48,17 +59,38 @@ Free sample for partners: yes/no`}
           <input name="landing_url" defaultValue={settings.landingUrl} placeholder="https://your-app.vercel.app/p/workshop" />
         </div>
 
-        <div className="field">
-          <label>Staff names (one name per line)</label>
-          <textarea name="staff_names" rows={6} defaultValue={settings.staffNames.join('\n')} placeholder={'Vinh\nLan\nMinh'} />
-          <p className="hint">
-            Used in the name box when someone marks a task done (Today&apos;s tasks and Campaign tasks), and for
-            &quot;Posted by&quot; on the Facebook groups page.
-          </p>
-        </div>
-
         <button type="submit" className="primary">Save settings</button>
       </form>
+
+      <div className="card" id="staff" style={{ maxWidth: 820 }}>
+        <h2>Staff names ({settings.staffNames.length})</h2>
+        <p className="hint">
+          Staff choose their name to mark a task done (only tasks with &quot;Require staff name&quot; ticked). The
+          names are also used for &quot;Posted by&quot; on the Facebook groups page. Changing or deleting a name does
+          not change tasks that were already done.
+        </p>
+        {staffMessage && <p className={`notice ${staffMessage[0]}`}>{staffMessage[1]}</p>}
+
+        {settings.staffNames.length === 0 && <p>No staff names yet. Add the first one below.</p>}
+        {settings.staffNames.map((name) => (
+          <div key={name} className="tm-item" style={{ alignItems: 'center' }}>
+            <form action={renameStaff} className="actions" style={{ flex: 1 }}>
+              <input type="hidden" name="old_name" value={name} />
+              <input name="name" required maxLength={60} defaultValue={name} aria-label={`Name of ${name}`} style={{ flex: '1 1 220px' }} />
+              <button type="submit">Save</button>
+            </form>
+            <form action={deleteStaff}>
+              <input type="hidden" name="old_name" value={name} />
+              <DeleteButton label="Delete" question={`Delete "${name}" from the staff list?`} />
+            </form>
+          </div>
+        ))}
+
+        <form action={addStaff} className="actions" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #eef0f3' }}>
+          <input name="name" required maxLength={60} placeholder="New staff name, e.g. Lan" style={{ flex: '1 1 220px' }} />
+          <button type="submit" className="primary">+ Add name</button>
+        </form>
+      </div>
     </>
   );
 }

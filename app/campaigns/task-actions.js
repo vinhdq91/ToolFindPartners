@@ -12,7 +12,11 @@ function refresh(campaignId) {
 
 function readTask(formData) {
   const text = (name) => String(formData.get(name) ?? '').trim();
-  return { title: text('title'), description: text('description') || null };
+  return {
+    title: text('title'),
+    description: text('description') || null,
+    require_name: formData.get('require_name') !== null, // a ticked check box is sent, an empty one is not
+  };
 }
 
 export async function addCampaignTask(formData) {
@@ -50,16 +54,21 @@ export async function updateCampaignTask(formData) {
   refresh(campaignId);
 }
 
-// Mark a task done by one staff member (name), or un-mark it (name = null).
-// Called by the name box (app/campaigns/CampaignTaskDone.js). Returns { ok } or { error }.
-export async function setCampaignTaskDone(id, campaignId, name) {
-  const doneBy = name === null ? null : String(name ?? '').trim().slice(0, 60);
-  if (doneBy === '') return { error: 'Please choose your name.' };
-  const done = doneBy !== null;
+// Mark a task done (done = true) or un-mark it (done = false).
+// name = the staff name, needed only when the task has "Require staff name".
+// Called by app/campaigns/CampaignTaskDone.js. Returns { ok } or { error }.
+export async function setCampaignTaskDone(id, campaignId, done, name = null) {
+  const supabase = db();
+  const doneBy = done ? String(name ?? '').trim().slice(0, 60) || null : null;
+  if (done) {
+    const { data: task, error: readError } = await supabase.from('campaign_tasks').select('*').eq('id', Number(id)).maybeSingle();
+    if (readError) return { error: readError.message };
+    if (task?.require_name && !doneBy) return { error: 'Please choose your name.' };
+  }
 
-  const { error } = await db()
+  const { error } = await supabase
     .from('campaign_tasks')
-    .update({ done, done_by: doneBy, done_at: done ? new Date().toISOString() : null })
+    .update({ done: Boolean(done), done_by: doneBy, done_at: done ? new Date().toISOString() : null })
     .eq('id', Number(id));
   if (error) return { error: error.message };
   refresh(Number(campaignId));

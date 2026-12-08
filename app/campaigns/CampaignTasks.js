@@ -22,9 +22,9 @@ export default function CampaignTasks({ campaignId, tasks, staffNames = [] }) {
     <div className="card" id="tasks">
       <h2>Campaign tasks (optional)</h2>
       <p className="hint">
-        A to-do list only for this campaign. Write what must be done and add a description with the details. When a task is done, choose your name in its box.
+        A to-do list only for this campaign. Write what must be done and add a description with the details. When a task is done, click &quot;Mark done&quot;. Tasks with &quot;Require staff name&quot; ask who did it.
       </p>
-      {staffNames.length === 0 && (
+      {staffNames.length === 0 && tasks.some((t) => t.require_name) && (
         <p className="notice">To mark a task done, staff choose their name. Add the staff names in <a href="/settings">Settings</a> first.</p>
       )}
 
@@ -44,6 +44,7 @@ export default function CampaignTasks({ campaignId, tasks, staffNames = [] }) {
               taskId={t.id}
               campaignId={campaignId}
               title={t.title}
+              needName={Boolean(t.require_name)}
               names={staffNames}
               done={t.done}
               doneBy={t.done_by}
@@ -76,6 +77,10 @@ export default function CampaignTasks({ campaignId, tasks, staffNames = [] }) {
                 <label>Order (lower numbers show first)</label>
                 <input name="sort_order" type="number" defaultValue={t.sort_order} style={{ width: 110 }} />
               </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 12 }}>
+                <input type="checkbox" name="require_name" defaultChecked={Boolean(t.require_name)} style={{ width: 18, height: 18 }} />
+                Require staff name: staff must choose their name to mark it done
+              </label>
               <button type="submit">Save task</button>
             </form>
             <form action={deleteCampaignTask} style={{ marginTop: 8 }}>
@@ -97,6 +102,10 @@ export default function CampaignTasks({ campaignId, tasks, staffNames = [] }) {
           <label>Description (optional): more detail about how to do it</label>
           <textarea name="description" rows={3} />
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 12 }}>
+          <input type="checkbox" name="require_name" defaultChecked={false} style={{ width: 18, height: 18 }} />
+          Require staff name: staff must choose their name to mark it done
+        </label>
         <button type="submit" className="primary">+ Add task</button>
       </form>
     </div>

@@ -26,11 +26,11 @@ function refresh() {
 
 // ---------- Today's board ----------
 
-// Mark one box done by one staff member. Returns { ok } or { already } or { error, stale }.
+// Mark one box done. doneBy = the staff name (needed only when the task has "Require staff name").
+// Returns { ok } or { already } or { error, stale }.
 export async function completeTask(day, templateId, slot, doneBy) {
   if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
-  const name = String(doneBy ?? '').trim().slice(0, 60);
-  if (!name) return { error: 'Please choose your name.' };
+  const name = String(doneBy ?? '').trim().slice(0, 60) || null;
   const row = { template_id: Number(templateId), slot: Number(slot) || 1, day, done_by: name };
   const supabase = db();
 
@@ -49,10 +49,11 @@ export async function completeTask(day, templateId, slot, doneBy) {
   // A task that needs a photo can only be marked done after at least 1 photo is attached today
   const { data: template, error: templateError } = await supabase
     .from('task_templates')
-    .select('require_photo')
+    .select('*')
     .eq('id', row.template_id)
     .maybeSingle();
   if (templateError) return { error: templateError.message };
+  if (template?.require_name && !name) return { error: 'Please choose your name.', stale: true };
   if (template?.require_photo) {
     const { count, error: photoError } = await supabase
       .from('task_photos')
@@ -157,6 +158,7 @@ function readTemplateForm(formData) {
     sort_order: Number(text('sort_order')) || 0,
     description: text('description') || null,
     require_photo: formData.get('require_photo') !== null, // a ticked check box is sent, an empty one is not
+    require_name: formData.get('require_name') !== null,
   };
 }
 

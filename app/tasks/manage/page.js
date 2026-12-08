@@ -28,6 +28,15 @@ function TemplateFields({ t = {}, k }) {
         />
         Require upload images: nobody can mark this task done until at least 1 photo is attached
       </label>
+      <label style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          name="require_name"
+          defaultChecked={Boolean(t.require_name)}
+          style={{ width: 18, height: 18, flex: 'none' }}
+        />
+        Require staff name: staff must choose their name to mark this task done (not ticked = a normal &quot;Mark done&quot; button)
+      </label>
     </>
   );
 }

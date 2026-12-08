@@ -1,7 +1,8 @@
 'use client';
 
 // Today's shared task board. Everyone sees the same list. When someone marks a box done
-// or attaches a photo, the others see it within a few seconds. No names.
+// or attaches a photo, the others see it within a few seconds. Tasks with "Require staff name"
+// show a list of names; other tasks show a normal "Mark done" button.
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -166,7 +167,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
         </div>
       </div>
       {message && <p className="notice">{message}</p>}
-      {staffNames.length === 0 && (
+      {staffNames.length === 0 && items.some((t) => t.requireName) && (
         <p className="notice">
           To mark a task done, staff choose their name. Add the staff names in <a href="/settings">Settings</a> first.
         </p>
@@ -198,6 +199,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                     return (
                       <DoneSelect
                         key={slot}
+                        needName={t.requireName}
                         names={staffNames}
                         prefix={t.times > 1 ? `#${slot} ` : ''}
                         done={c ? { by: c.done_by, time: timeOf(c.done_at) } : null}

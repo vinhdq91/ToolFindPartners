@@ -1,19 +1,19 @@
 'use client';
 
-// The name box of one campaign task: choose your name to mark it done, or choose Undo.
+// The "Mark done" control of one campaign task: a name box (Require staff name) or a normal button.
 
 import { useState, useTransition } from 'react';
 import DoneSelect from '../../components/DoneSelect';
 import { setCampaignTaskDone } from './task-actions';
 
-export default function CampaignTaskDone({ taskId, campaignId, title, names, done, doneBy, doneTime }) {
+export default function CampaignTaskDone({ taskId, campaignId, title, needName, names, done, doneBy, doneTime }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
 
-  function save(name) {
+  function save(isDone, name = null) {
     setError('');
     startTransition(async () => {
-      const result = await setCampaignTaskDone(taskId, campaignId, name);
+      const result = await setCampaignTaskDone(taskId, campaignId, isDone, name);
       if (result?.error) setError(result.error);
     });
   }
@@ -21,12 +21,13 @@ export default function CampaignTaskDone({ taskId, campaignId, title, names, don
   return (
     <div>
       <DoneSelect
+        needName={needName}
         names={names}
         done={done ? { by: doneBy, time: doneTime } : null}
         disabled={pending}
-        onPick={(name) => save(name)}
+        onPick={(name) => save(true, name)}
         onUndo={() => {
-          if (confirm(`Undo "${title}"?`)) save(null);
+          if (confirm(`Undo "${title}"?`)) save(false);
         }}
       />
       {error && <div className="hint" style={{ color: '#b42318' }}>{error}</div>}

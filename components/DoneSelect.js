@@ -1,13 +1,40 @@
 'use client';
 
-// The "Mark done" box for a task: a list of staff names.
-// - Not done yet: choose your name and the task is marked done at once.
-// - Done: the box shows "✓ Name · time". Choose "Undo" to un-mark it.
+// The "Mark done" control for one task box.
+// - needName = true ("Require staff name" ticked): a list of staff names. Choose your name and the task is
+//   marked done at once. When done, the box shows "✓ Name · time"; choose "Undo" to un-mark it.
+// - needName = false (a common task): a normal "Mark done" button. When done, it shows "✓ Done · time";
+//   click it to undo.
 // Used by Today's tasks (app/tasks/TaskBoard.js) and Campaign tasks (app/campaigns/CampaignTaskDone.js).
 
-export default function DoneSelect({ names = [], done = null, prefix = '', disabled = false, title, onPick, onUndo }) {
+export default function DoneSelect({
+  needName = true,
+  names = [],
+  done = null,
+  prefix = '',
+  disabled = false,
+  title,
+  onPick,
+  onUndo,
+}) {
+  const shown = done ? `✓ ${done.by || 'Done'}${done.time ? ` · ${done.time}` : ''}` : '';
+
+  if (!needName) {
+    return (
+      <button
+        type="button"
+        className={`task-slot${done ? ' is-done' : ''}`}
+        disabled={disabled}
+        title={done ? 'Done. Click to undo.' : title}
+        style={disabled && !done ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+        onClick={() => (done ? onUndo() : onPick(null))}
+      >
+        {prefix}{done ? shown : 'Mark done'}
+      </button>
+    );
+  }
+
   if (done) {
-    const shown = `✓ ${done.by || 'Done'}${done.time ? ` · ${done.time}` : ''}`;
     return (
       <select
         className="task-slot is-done"
