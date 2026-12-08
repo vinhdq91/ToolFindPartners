@@ -79,7 +79,7 @@ export default async function ManageTasks({ searchParams }) {
       <div className="card">
         <h2>Task list ({active.length})</h2>
         {active.map((t) => (
-          <div key={t.id} className="tm-item">
+          <div key={t.id} className="tm-item tm-task">
             <form action={updateTemplate} className="tm-row">
               <input type="hidden" name="id" value={t.id} />
               <TemplateFields t={t} k={k} />

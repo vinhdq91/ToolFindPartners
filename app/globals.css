@@ -133,6 +133,9 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .tm-row .tm-small input { width: 90px; }
 .tm-item { display: flex; gap: 10px; align-items: flex-end; padding: 10px 0; border-top: 1px solid #eef0f3; }
 .tm-item .tm-row { flex: 1; }
+/* Manage tasks: a clear line between tasks */
+.tm-task { border-top: 3px solid #b8c0ca; padding: 18px 0; }
+.tm-task:first-of-type { border-top: none; padding-top: 6px; }
 .tm-archived { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #eef0f3; }
 
 /* Charts: one color, thin marks, light grid */
