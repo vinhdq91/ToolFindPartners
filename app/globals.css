@@ -121,7 +121,8 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .task-progress-bar { height: 10px; background: #eef0f3; border-radius: 999px; overflow: hidden; }
 .task-progress-bar span { display: block; height: 100%; background: #1a7f37; border-radius: 999px; transition: width 0.3s; }
 .task-group h2 { font-size: 16px; color: #59636e; margin-bottom: 6px; }
-.task-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef0f3; }
+.task-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 0; border-top: 3px solid #b8c0ca; }
+.task-row:first-of-type { border-top: none; padding-top: 6px; }
 .task-title { font-weight: 500; }
 .task-slots { display: flex; flex-wrap: wrap; gap: 8px; }
 .task-slot { min-width: 130px; }
