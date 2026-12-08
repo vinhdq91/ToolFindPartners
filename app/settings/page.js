@@ -11,6 +11,8 @@ async function save(formData) {
     [SETTING_KEYS.staffNames]: text('staff_names'),
   });
   revalidatePath('/groups');
+  revalidatePath('/tasks');
+  revalidatePath('/campaigns', 'layout');
   redirect('/settings?saved=1');
 }
 
@@ -47,8 +49,12 @@ Free sample for partners: yes/no`}
         </div>
 
         <div className="field">
-          <label>Staff who post (one name per line)</label>
-          <textarea name="staff_names" rows={4} defaultValue={settings.staffNames.join('\n')} placeholder={'Vinh\nLan\nMinh'} />
+          <label>Staff names (one name per line)</label>
+          <textarea name="staff_names" rows={6} defaultValue={settings.staffNames.join('\n')} placeholder={'Vinh\nLan\nMinh'} />
+          <p className="hint">
+            Used in the name box when someone marks a task done (Today&apos;s tasks and Campaign tasks), and for
+            &quot;Posted by&quot; on the Facebook groups page.
+          </p>
         </div>
 
         <button type="submit" className="primary">Save settings</button>

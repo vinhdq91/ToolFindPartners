@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { db } from '../../../lib/supabase';
 import { vnDay } from '../../../lib/tasks';
+import { getSettings } from '../../../lib/settings';
 import {
   CAMPAIGN_KINDS,
   CAMPAIGN_STATUSES,
@@ -47,6 +48,7 @@ export default async function EditCampaignPage({ params, searchParams }) {
     .eq('campaign_id', campaign.id)
     .order('sort_order')
     .order('id');
+  const settings = await getSettings().catch(() => ({ staffNames: [] }));
   const today = vnDay();
   const pages = (campaign.campaign_landing_pages ?? []).map((x) => x.landing_pages).filter(Boolean);
   const warning = dateWarning(campaign, today);
@@ -116,7 +118,7 @@ export default async function EditCampaignPage({ params, searchParams }) {
         </div>
       </div>
 
-      <CampaignTasks campaignId={campaign.id} tasks={taskRows ?? []} />
+      <CampaignTasks campaignId={campaign.id} tasks={taskRows ?? []} staffNames={settings.staffNames} />
 
       <div id="review">
         {over ? (

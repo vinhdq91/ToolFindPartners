@@ -4,14 +4,22 @@ import { db } from '../../../lib/supabase';
 import { vnDay, prettyDay } from '../../../lib/tasks';
 import { isDay, shiftDay } from '../../../lib/task-plan';
 import { savePlan, copyPlan } from '../actions';
+import { isManager } from '../../../lib/manager';
+import { ensureDayPlan } from '../../../lib/auto-plan';
+import CodeGate, { LockButton } from '../CodeGate';
 import '../tasks.css';
 
 export default async function PlanPage({ searchParams }) {
   await connection();
-  const { day: dayParam, saved, copied, error: formError } = await searchParams;
+  const { day: dayParam, saved, copied, error: formError, wrong } = await searchParams;
   const today = vnDay();
   const day = isDay(dayParam) ? dayParam : today;
+  if (!(await isManager())) {
+    return <CodeGate back={`/tasks/plan?day=${day}`} wrong={wrong === '1'} title="Plan tasks" />;
+  }
   const supabase = db();
+  // Today starts with the tasks of the last planned day (the same as Today's tasks page)
+  const { copiedFrom } = day === today ? await ensureDayPlan(supabase, day) : { copiedFrom: null };
 
   const [{ data: templates, error }, { data: plan, error: planError }, { data: completions, error: doneError }] =
     await Promise.all([
@@ -35,7 +43,10 @@ export default async function PlanPage({ searchParams }) {
   return (
     <>
       <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
-      <h1>Plan tasks</h1>
+      <div className="page-head">
+        <h1>Plan tasks</h1>
+        <LockButton />
+      </div>
 
       <div className="plan-day-nav">
         <Link href={`/tasks/plan?day=${shiftDay(day, -1)}`} className="button">← Day before</Link>
@@ -49,6 +60,9 @@ export default async function PlanPage({ searchParams }) {
 
       <div className="card">
         <h2>{prettyDay(day)} <span className="hint">· {label}</span></h2>
+        {copiedFrom && !saved && (
+          <p className="hint">These tasks were copied automatically from {prettyDay(copiedFrom)}. Change them and save if needed.</p>
+        )}
         {day < today && <p className="hint">This day is in the past. Changes here also change the history.</p>}
         {saved && <p className="notice ok">Saved. {plan.length} task(s) are planned for this day.</p>}
         {copied !== undefined && (

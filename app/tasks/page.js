@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { db } from '../../lib/supabase';
 import { vnDay, prettyDay } from '../../lib/tasks';
+import { getSettings } from '../../lib/settings';
+import { ensureDayPlan } from '../../lib/auto-plan';
 import TaskBoard from './TaskBoard';
 
 export default async function TasksToday() {
@@ -9,12 +11,16 @@ export default async function TasksToday() {
   const today = vnDay();
   const supabase = db();
 
+  // A new day starts with the tasks of the last planned day
+  const { copiedFrom } = await ensureDayPlan(supabase, today);
+  const settings = await getSettings().catch(() => ({ staffNames: [] }));
+
   const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
     supabase
       .from('task_plan')
       .select('times, task_templates(id, title, description, require_photo, category, sort_order, archived_at)')
       .eq('day', today),
-    supabase.from('task_completions').select('template_id, slot, done_at').eq('day', today),
+    supabase.from('task_completions').select('template_id, slot, done_at, done_by').eq('day', today),
     // If the photo table is not made yet, the board still works without photos
     supabase.from('task_photos').select('id, template_id, url').eq('day', today).order('id'),
   ]);
@@ -49,6 +55,12 @@ export default async function TasksToday() {
         </div>
       </div>
 
+      {copiedFrom && items.length > 0 && (
+        <p className="hint">
+          Today&apos;s tasks were copied from {prettyDay(copiedFrom)}. The manager can change them in Plan tasks.
+        </p>
+      )}
+
       {items.length === 0 ? (
         <div className="card">
           <p>No tasks are planned for today.</p>
@@ -56,7 +68,13 @@ export default async function TasksToday() {
           <Link href={`/tasks/plan?day=${today}`} className="button primary">Plan today&apos;s tasks</Link>
         </div>
       ) : (
-        <TaskBoard day={today} items={items} completions={completions} photos={photoRows ?? []} />
+        <TaskBoard
+          day={today}
+          items={items}
+          completions={completions}
+          photos={photoRows ?? []}
+          staffNames={settings.staffNames}
+        />
       )}
     </>
   );

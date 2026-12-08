@@ -9,6 +9,7 @@ import { completeTask, undoTask } from './actions';
 import { uploadTaskPhoto, deleteTaskPhoto } from './photo-actions';
 import { compressImage, tooBig } from '../../lib/compress';
 import Lightbox from '../../components/Lightbox';
+import DoneSelect from '../../components/DoneSelect';
 
 const REFRESH_SECONDS = 15;
 const MAX_PHOTOS = 10;
@@ -19,7 +20,7 @@ function timeOf(iso) {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 }
 
-export default function TaskBoard({ day, items, completions, photos: initialPhotos = [] }) {
+export default function TaskBoard({ day, items, completions, photos: initialPhotos = [], staffNames = [] }) {
   const router = useRouter();
   const [done, setDone] = useState(completions);
   const [photos, setPhotos] = useState(initialPhotos);
@@ -64,13 +65,13 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
 
   // ---------- Boxes ----------
 
-  async function mark(t, slot) {
+  async function mark(t, slot, name) {
     const key = `${t.id}:${slot}`;
     setBusyKey(key);
     setMessage('');
     // Show it as done straight away
-    setDone((d) => [...d, { template_id: t.id, slot, done_at: new Date().toISOString() }]);
-    const result = await completeTask(day, t.id, slot);
+    setDone((d) => [...d, { template_id: t.id, slot, done_at: new Date().toISOString(), done_by: name }]);
+    const result = await completeTask(day, t.id, slot, name);
     setBusyKey(null);
     if (result?.already) {
       setMessage(`"${t.title}" was just done by someone else. No need to do it again.`);
@@ -165,6 +166,11 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
         </div>
       </div>
       {message && <p className="notice">{message}</p>}
+      {staffNames.length === 0 && (
+        <p className="notice">
+          To mark a task done, staff choose their name. Add the staff names in <a href="/settings">Settings</a> first.
+        </p>
+      )}
 
       {categories.map((cat) => (
         <div key={cat} className="card task-group">
@@ -189,22 +195,17 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                   {Array.from({ length: t.times }, (_, i) => {
                     const slot = i + 1;
                     const c = doneMap.get(`${t.id}:${slot}`);
-                    return c ? (
-                      <button key={slot} type="button" className="task-slot is-done" onClick={() => undo(t, slot)} title="Click to undo">
-                        ✓ Done · {timeOf(c.done_at)}
-                      </button>
-                    ) : (
-                      <button
+                    return (
+                      <DoneSelect
                         key={slot}
-                        type="button"
-                        className="task-slot"
-                        disabled={needsPhoto || busyKey === `${t.id}:${slot}`}
+                        names={staffNames}
+                        prefix={t.times > 1 ? `#${slot} ` : ''}
+                        done={c ? { by: c.done_by, time: timeOf(c.done_at) } : null}
+                        disabled={!c && (needsPhoto || busyKey === `${t.id}:${slot}`)}
                         title={needsPhoto ? 'Attach at least 1 photo first' : undefined}
-                        style={needsPhoto ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
-                        onClick={() => mark(t, slot)}
-                      >
-                        {t.times > 1 ? `#${slot} ` : ''}Mark done
-                      </button>
+                        onPick={(name) => mark(t, slot, name)}
+                        onUndo={() => undo(t, slot)}
+                      />
                     );
                   })}
                 </div>

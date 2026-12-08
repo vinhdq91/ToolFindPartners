@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { db } from '../../../lib/supabase';
 import { addTemplate, updateTemplate, archiveTemplate, restoreTemplate } from '../actions';
+import { isManager } from '../../../lib/manager';
+import CodeGate, { LockButton } from '../CodeGate';
 
 const CATEGORY_IDEAS = ['Social media', 'Partners', 'Workshop', 'Customers', 'Other'];
 
@@ -29,8 +31,12 @@ function TemplateFields({ t = {} }) {
   );
 }
 
-export default async function ManageTasks() {
+export default async function ManageTasks({ searchParams }) {
   await connection();
+  const { wrong } = await searchParams;
+  if (!(await isManager())) {
+    return <CodeGate back="/tasks/manage" wrong={wrong === '1'} title="Manage tasks" />;
+  }
   const { data: templates, error } = await db().from('task_templates').select('*').order('sort_order').order('id');
   if (error) return <p className="notice">Database error: {error.message}</p>;
   const active = templates.filter((t) => !t.archived_at);
@@ -41,7 +47,10 @@ export default async function ManageTasks() {
       <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
       <div className="page-head">
         <h1>Manage tasks</h1>
-        <Link href="/tasks/plan" className="button primary">Plan tasks for a day</Link>
+        <div className="actions">
+          <Link href="/tasks/plan" className="button primary">Plan tasks for a day</Link>
+          <LockButton />
+        </div>
       </div>
       <p className="hint">
         This is your task list. It only holds the tasks you can choose from. To decide which tasks are done on a

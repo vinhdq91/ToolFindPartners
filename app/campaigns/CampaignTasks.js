@@ -1,8 +1,20 @@
 // The optional task list inside a campaign: add, tick done, edit and remove tasks.
-import { addCampaignTask, updateCampaignTask, toggleCampaignTask, deleteCampaignTask } from './task-actions';
+import { addCampaignTask, updateCampaignTask, deleteCampaignTask } from './task-actions';
 import DeleteButton from '../landing/DeleteButton';
+import CampaignTaskDone from './CampaignTaskDone';
 
-export default function CampaignTasks({ campaignId, tasks }) {
+// "8 Dec, 10:24" in Vietnam time
+function doneTime(iso) {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+}
+
+export default function CampaignTasks({ campaignId, tasks, staffNames = [] }) {
   const done = tasks.filter((t) => t.done).length;
   const percent = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
 
@@ -10,8 +22,11 @@ export default function CampaignTasks({ campaignId, tasks }) {
     <div className="card" id="tasks">
       <h2>Campaign tasks (optional)</h2>
       <p className="hint">
-        A to-do list only for this campaign. Write what must be done, add a description with the details, and tick each task when it is done.
+        A to-do list only for this campaign. Write what must be done and add a description with the details. When a task is done, choose your name in its box.
       </p>
+      {staffNames.length === 0 && (
+        <p className="notice">To mark a task done, staff choose their name. Add the staff names in <a href="/settings">Settings</a> first.</p>
+      )}
 
       {tasks.length > 0 && (
         <div style={{ marginBottom: 8 }}>
@@ -25,14 +40,15 @@ export default function CampaignTasks({ campaignId, tasks }) {
       {tasks.map((t) => (
         <div key={t.id} style={{ padding: '12px 0', borderTop: '1px solid #eef0f3' }}>
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <form action={toggleCampaignTask}>
-              <input type="hidden" name="id" value={t.id} />
-              <input type="hidden" name="campaign_id" value={campaignId} />
-              <input type="hidden" name="done" value={t.done ? '0' : '1'} />
-              <button type="submit" className={`task-slot ${t.done ? 'is-done' : ''}`} title={t.done ? 'Click to untick' : 'Click when this task is done'}>
-                {t.done ? '✓ Done' : 'Mark done'}
-              </button>
-            </form>
+            <CampaignTaskDone
+              taskId={t.id}
+              campaignId={campaignId}
+              title={t.title}
+              names={staffNames}
+              done={t.done}
+              doneBy={t.done_by}
+              doneTime={t.done_at ? doneTime(t.done_at) : ''}
+            />
             <div style={{ flex: '1 1 240px' }}>
               <div style={{ fontWeight: 600, textDecoration: t.done ? 'line-through' : 'none', color: t.done ? '#8b949e' : undefined }}>
                 {t.title}

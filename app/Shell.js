@@ -18,11 +18,11 @@ export default function Shell({ children }) {
       <header className="topbar">
         <Link href="/" className="logo">Partner Outreach</Link>
         <nav>
-          <Link href="/">Dashboard</Link>
           <Link href="/tasks">Tasks</Link>
+          <Link href="/partners">Partners</Link>
           <Link href="/groups">Groups</Link>
-          <Link href="/landing">Landing pages</Link>
           <Link href="/campaigns">Campaigns</Link>
+          <Link href="/landing">Landing pages</Link>
           <Link href="/add">+ Add partner</Link>
           <Link href="/settings">Settings</Link>
         </nav>

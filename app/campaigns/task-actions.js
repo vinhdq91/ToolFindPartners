@@ -50,18 +50,20 @@ export async function updateCampaignTask(formData) {
   refresh(campaignId);
 }
 
-// Tick or untick a task. The form sends done = "1" or "0".
-export async function toggleCampaignTask(formData) {
-  const id = Number(formData.get('id'));
-  const campaignId = Number(formData.get('campaign_id'));
-  const done = String(formData.get('done')) === '1';
+// Mark a task done by one staff member (name), or un-mark it (name = null).
+// Called by the name box (app/campaigns/CampaignTaskDone.js). Returns { ok } or { error }.
+export async function setCampaignTaskDone(id, campaignId, name) {
+  const doneBy = name === null ? null : String(name ?? '').trim().slice(0, 60);
+  if (doneBy === '') return { error: 'Please choose your name.' };
+  const done = doneBy !== null;
 
   const { error } = await db()
     .from('campaign_tasks')
-    .update({ done, done_at: done ? new Date().toISOString() : null })
-    .eq('id', id);
-  if (error) throw new Error(error.message);
-  refresh(campaignId);
+    .update({ done, done_by: doneBy, done_at: done ? new Date().toISOString() : null })
+    .eq('id', Number(id));
+  if (error) return { error: error.message };
+  refresh(Number(campaignId));
+  return { ok: true };
 }
 
 export async function deleteCampaignTask(formData) {

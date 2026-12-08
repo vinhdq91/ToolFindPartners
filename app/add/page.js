@@ -29,7 +29,7 @@ async function addPartner(formData) {
     if (error.code === '23505') redirect('/add?error=exists');
     throw new Error(error.message);
   }
-  revalidatePath('/');
+  revalidatePath('/partners');
   redirect(`/partners/${data.id}`);
 }
 

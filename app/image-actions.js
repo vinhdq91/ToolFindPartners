@@ -1,6 +1,6 @@
 'use server';
 
-// Dashboard button: get website images for every partner that has none yet.
+// Partners page button: get website images for every partner that has none yet.
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -24,6 +24,6 @@ export async function fetchMissingImages() {
     if (!saveError) found++;
   });
 
-  revalidatePath('/');
-  redirect(`/?images=${found}-${partners.length}`);
+  revalidatePath('/partners');
+  redirect(`/partners?images=${found}-${partners.length}`);
 }

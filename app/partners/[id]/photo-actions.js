@@ -10,7 +10,7 @@ const BUCKET = 'partner-photos';
 const MAX_FILE_MB = 8;
 
 function refresh(id) {
-  revalidatePath('/');
+  revalidatePath('/partners');
   revalidatePath(`/partners/${id}`);
 }
 

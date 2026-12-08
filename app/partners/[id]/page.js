@@ -1,122 +1,213 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { db } from '../../../lib/supabase';
-import { vnDay, shortDay, lastDays } from '../../../lib/tasks';
-import { fetchAll } from '../../../lib/task-plan';
-import { computeReport } from '../../../lib/task-report';
-import { ColumnChart, BarList, StatTile, pct } from '../../../components/Charts';
+import { STATUSES, STATUS_LABELS, OFFER_LABELS } from '../../../lib/constants';
+import CopyButton from './CopyButton';
+import ImageSlider from './ImageSlider';
+import { fetchWebsiteImages, removeImage } from './photo-actions';
+import PhotoUploader from './PhotoUploader';
 
-const RANGES = [7, 14, 30, 90];
+export const dynamic = 'force-dynamic';
 
-function DataTable({ head, rows }) {
-  return (
-    <details className="chart-table">
-      <summary className="hint">Show as table</summary>
-      <table>
-        <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-      </table>
-    </details>
-  );
+// ---------- Server actions (run on the server, not in the browser) ----------
+
+async function saveDraft(formData) {
+  'use server';
+  const id = Number(formData.get('id'));
+  const text = (name) => {
+    const v = String(formData.get(name) ?? '').trim();
+    return v || null;
+  };
+  const status = text('status') ?? 'new';
+  const update = {
+    email: text('email')?.toLowerCase() ?? null,
+    phone: text('phone'),
+    email_subject: text('email_subject'),
+    email_body: text('email_body'),
+    facebook_message: text('facebook_message'),
+    notes: text('notes'),
+    status,
+    updated_at: new Date().toISOString(),
+  };
+  if (status !== 'new' && !formData.get('contacted_at')) update.contacted_at = new Date().toISOString();
+  const { error } = await db().from('partners').update(update).eq('id', id);
+  if (error) throw new Error(error.message);
+  revalidatePath('/partners');
+  revalidatePath(`/partners/${id}`);
 }
 
-export default async function TaskReport({ searchParams }) {
-  const { days: daysParam } = await searchParams;
-  const dayCount = RANGES.includes(Number(daysParam)) ? Number(daysParam) : 7;
-  const today = vnDay();
-  const from = lastDays(dayCount, today)[0];
+async function markContacted(formData) {
+  'use server';
+  const id = Number(formData.get('id'));
+  const now = new Date().toISOString();
+  const { error } = await db()
+    .from('partners')
+    .update({ status: 'contacted', contacted_at: now, updated_at: now })
+    .eq('id', id);
+  if (error) throw new Error(error.message);
+  revalidatePath('/partners');
+  revalidatePath(`/partners/${id}`);
+}
 
-  let templates, plan, completions;
-  try {
-    const supabase = db();
-    const { data, error } = await supabase.from('task_templates').select('id, title, category');
-    if (error) throw new Error(error.message);
-    templates = data;
-    [plan, completions] = await Promise.all([
-      fetchAll(() => supabase.from('task_plan').select('day, template_id, times').gte('day', from).lte('day', today).order('day').order('template_id')),
-      fetchAll(() => supabase.from('task_completions').select('id, day, template_id, slot, done_at').gte('day', from).lte('day', today).order('id')),
-    ]);
-  } catch (err) {
-    return <p className="notice">Database error: {err.message}</p>;
-  }
+// ---------- Page ----------
 
-  const r = computeReport(templates, plan, completions, dayCount, today);
-  const t = r.totals;
-  const hours = r.byHour.filter((h) => h.hour >= 6 && h.hour <= 22);
-  const labelEvery = dayCount <= 14 ? 1 : dayCount <= 30 ? 5 : 15;
+function gmailLink(p) {
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: p.email ?? '',
+    su: p.email_subject ?? '',
+    body: p.email_body ?? '',
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
+function formatDate(value) {
+  if (!value) return null;
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export default async function PartnerPage({ params }) {
+  const { id } = await params;
+  const { data: p, error } = await db().from('partners').select('*').eq('id', Number(id)).maybeSingle();
+  if (error) return <p className="notice">Database error: {error.message}</p>;
+  if (!p) notFound();
 
   return (
     <>
-      <p><Link href="/tasks">← Back to today&apos;s tasks</Link></p>
-      <div className="page-head">
-        <h1>Task report</h1>
-        <div className="filters" style={{ margin: 0 }}>
-          {RANGES.map((n) => (
-            <Link key={n} href={`/tasks/report?days=${n}`} className={`button ${n === dayCount ? 'primary' : ''}`}>
-              {n} days
-            </Link>
-          ))}
+      <p><Link href="/partners">← Back to partners</Link></p>
+      <h1>{p.name}</h1>
+
+      <div className="card">
+        <ImageSlider images={p.image_urls ?? []} />
+
+        <div className="actions" style={{ marginTop: 14 }}>
+          {p.website && (
+            <form action={fetchWebsiteImages}>
+              <input type="hidden" name="id" value={p.id} />
+              <button type="submit">{p.image_urls?.length ? 'Refresh images from website' : 'Get images from website'}</button>
+            </form>
+          )}
+          <PhotoUploader partnerId={p.id} />
+        </div>
+        <p className="hint">
+          Website images are the partner&apos;s own photos, shown by link for reference only. Don&apos;t reuse them in
+          our posts. Uploaded photos are made smaller automatically before upload.
+        </p>
+
+        {p.image_urls?.length > 0 && (
+          <details>
+            <summary className="hint" style={{ cursor: 'pointer' }}>Remove images ({p.image_urls.length})</summary>
+            <div className="manage-thumbs">
+              {p.image_urls.map((url) => (
+                <form key={url} action={removeImage} className="manage-thumb">
+                  <img src={url} alt="" referrerPolicy="no-referrer" loading="lazy" />
+                  <input type="hidden" name="id" value={p.id} />
+                  <input type="hidden" name="url" value={url} />
+                  <button type="submit" aria-label="Remove image">Remove</button>
+                </form>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+
+      <div className="grid2">
+        <div className="card info">
+          <h2>About this partner</h2>
+          <p><b>Type:</b> {p.type ?? '-'}</p>
+          <p><b>Address:</b> {p.address ?? '-'}</p>
+          <p><b>Website:</b> {p.website ? <a href={p.website} target="_blank" rel="noreferrer">{p.website}</a> : '-'}</p>
+          <p><b>Facebook:</b> {p.facebook_url ? <a href={p.facebook_url} target="_blank" rel="noreferrer">Open page</a> : '-'}</p>
+          {p.other_emails && <p><b>Other emails:</b> {p.other_emails}</p>}
+          {p.rating && <p><b>Rating:</b> {p.rating} ({p.review_count ?? 0} reviews)</p>}
+          {p.google_maps_url && <p><a href={p.google_maps_url} target="_blank" rel="noreferrer">Open in Google Maps</a></p>}
+          <p><b>Added:</b> {formatDate(p.created_at)} {p.found_by ? `(${p.found_by})` : ''}</p>
+          {p.contacted_at && <p><b>First contacted:</b> {formatDate(p.contacted_at)}</p>}
+        </div>
+
+        <div className="card info">
+          <h2>Fit score</h2>
+          {p.score === null || p.score === undefined ? (
+            <p className="muted">Not scored yet.</p>
+          ) : (
+            <>
+              <p style={{ fontSize: 32, fontWeight: 600, margin: '4px 0' }}>{p.score} / 100</p>
+              {p.best_offer && <p><b>Best offer:</b> {OFFER_LABELS[p.best_offer] ?? p.best_offer}</p>}
+              {p.score_reason && <p>{p.score_reason}</p>}
+            </>
+          )}
         </div>
       </div>
-      <p className="hint">The report only counts the tasks you planned for each day. Days without a plan are skipped.</p>
 
-      <div className="stats">
-        <StatTile value={pct(t.today?.rate)} label="Done today" sub={`${t.today?.done ?? 0} of ${t.today?.expected ?? 0}`} />
-        <StatTile value={pct(t.rate)} label={`Average, last ${dayCount} days`} sub={`${t.done} of ${t.expected} tasks`} />
-        <StatTile value={t.fullDays} label="Days with everything done" sub={`out of ${t.plannedDays} planned days`} />
-        <StatTile value={t.done} label="Tasks done" sub={`in the last ${dayCount} days`} />
-      </div>
+      <form action={saveDraft} className="card">
+        <input type="hidden" name="id" value={p.id} />
+        <input type="hidden" name="contacted_at" value={p.contacted_at ?? ''} />
+
+        <div className="grid2">
+          <div className="field">
+            <label>Email</label>
+            <input name="email" defaultValue={p.email ?? ''} />
+          </div>
+          <div className="field">
+            <label>Phone</label>
+            <input name="phone" defaultValue={p.phone ?? ''} />
+          </div>
+        </div>
+
+        <h2>Email draft</h2>
+        <div className="field">
+          <label>Subject</label>
+          <input name="email_subject" defaultValue={p.email_subject ?? ''} />
+        </div>
+        <div className="field">
+          <label>Message</label>
+          <textarea name="email_body" rows={12} defaultValue={p.email_body ?? ''} />
+        </div>
+
+        <h2>Facebook message</h2>
+        <div className="field">
+          <textarea name="facebook_message" rows={5} defaultValue={p.facebook_message ?? ''} />
+        </div>
+
+        <div className="grid2">
+          <div className="field">
+            <label>Status</label>
+            <select name="status" defaultValue={p.status}>
+              {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label>Notes</label>
+            <input name="notes" defaultValue={p.notes ?? ''} />
+          </div>
+        </div>
+
+        <div className="actions">
+          <button type="submit" className="primary">Save changes</button>
+          <span className="hint">Save first, then use the buttons below, so they use your latest text.</span>
+        </div>
+      </form>
 
       <div className="card">
-        <h2>How much of the plan was done each day</h2>
-        <ColumnChart
-          ariaLabel="Daily completion rate"
-          max={1}
-          format={(v) => `${Math.round(v * 100)}%`}
-          labelEvery={labelEvery}
-          items={r.daily.map((d) => ({
-            key: d.day,
-            label: shortDay(d.day),
-            value: d.rate === null ? null : Math.min(1, d.rate),
-            tip: d.expected ? `${shortDay(d.day)}: ${d.done} of ${d.expected} done (${pct(d.rate)})` : `${shortDay(d.day)}: no tasks planned`,
-          }))}
-        />
-        <DataTable head={['Day', 'Done', 'Planned', 'Rate']} rows={r.daily.map((d) => [shortDay(d.day), d.done, d.expected, pct(d.rate)])} />
-      </div>
-
-      <div className="card">
-        <h2>Weakest tasks first</h2>
-        <p className="hint">Tasks often left undone are at the top: these are the ones to improve.</p>
-        {r.byTask.length === 0 ? <p className="muted">No data yet.</p> : (
-          <BarList
-            ariaLabel="Completion rate per task"
-            max={1}
-            items={r.byTask.map((x) => ({
-              key: x.id,
-              label: x.title,
-              value: x.rate,
-              text: pct(x.rate),
-              tip: `${x.title}: ${x.done} of ${x.expected} done`,
-            }))}
-          />
-        )}
-        <DataTable head={['Task', 'Group', 'Done', 'Planned', 'Rate']} rows={r.byTask.map((x) => [x.title, x.category, x.done, x.expected, pct(x.rate)])} />
-      </div>
-
-      <div className="card">
-        <h2>When tasks get done (hour of the day)</h2>
-        <p className="hint">Shows the team&apos;s working rhythm. Many tasks late in the day can mean they are being left until the end.</p>
-        <ColumnChart
-          ariaLabel="Tasks done per hour of the day"
-          height={140}
-          labelEvery={2}
-          items={hours.map((h) => ({
-            key: h.hour,
-            label: `${h.hour}h`,
-            value: h.count,
-            tip: `${h.hour}:00–${h.hour}:59: ${h.count} tasks`,
-          }))}
-        />
-        <DataTable head={['Hour', 'Tasks done']} rows={hours.map((h) => [`${h.hour}:00`, h.count])} />
+        <h2>Send</h2>
+        <div className="actions">
+          {p.email && p.email_subject ? (
+            <a className="button primary" href={gmailLink(p)} target="_blank" rel="noreferrer">Open email in Gmail</a>
+          ) : (
+            <span className="muted">Needs an email address and a draft to open Gmail.</span>
+          )}
+          <CopyButton text={p.facebook_message} label="Copy Facebook message" />
+          {p.facebook_url && <a className="button" href={p.facebook_url} target="_blank" rel="noreferrer">Open Facebook page</a>}
+          {p.status === 'new' && (
+            <form action={markContacted}>
+              <input type="hidden" name="id" value={p.id} />
+              <button type="submit">Mark as contacted</button>
+            </form>
+          )}
+        </div>
+        <p className="hint">After you send the email or Facebook message, click &quot;Mark as contacted&quot;.</p>
       </div>
     </>
   );

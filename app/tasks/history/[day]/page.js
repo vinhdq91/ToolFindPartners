@@ -16,7 +16,7 @@ export default async function DayDetailsPage({ params }) {
 
   const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
     supabase.from('task_plan').select('times, task_templates(id, title, category, sort_order, archived_at)').eq('day', day),
-    supabase.from('task_completions').select('template_id, slot, done_at').eq('day', day),
+    supabase.from('task_completions').select('template_id, slot, done_at, done_by').eq('day', day),
     // If the photo table is not made yet, the page still works without photos
     supabase.from('task_photos').select('template_id, url').eq('day', day).order('id'),
   ]);
@@ -77,7 +77,7 @@ export default async function DayDetailsPage({ params }) {
                     const c = doneMap.get(`${t.id}:${i + 1}`);
                     return (
                       <span key={i} className={`slot-pill ${c ? 'is-done' : ''}`}>
-                        {c ? `✓ Done · ${vnTime(c.done_at)}` : day > today ? 'Planned' : 'Not done'}
+                        {c ? `✓ ${c.done_by || 'Done'} · ${vnTime(c.done_at)}` : day > today ? 'Planned' : 'Not done'}
                       </span>
                     );
                   })}
