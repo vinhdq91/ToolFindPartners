@@ -8,6 +8,7 @@ import { db } from '../../lib/supabase';
 import { getSettings } from '../../lib/settings';
 import { generatePostText, GOALS } from '../../lib/gemini';
 import { GROUP_KINDS } from '../../lib/constants';
+import { getT } from '../../lib/i18n-server';
 
 // https://m.facebook.com/groups/123/?ref=share -> https://www.facebook.com/groups/123
 function cleanGroupUrl(raw) {
@@ -118,7 +119,7 @@ export async function generatePost(groupId, options) {
     });
     return { text };
   } catch (err) {
-    return { error: err.message };
+    return { error: (await getT())(err.message) };
   }
 }
 

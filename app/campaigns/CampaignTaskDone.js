@@ -5,10 +5,12 @@
 import { useState, useTransition } from 'react';
 import DoneSelect from '../../components/DoneSelect';
 import { setCampaignTaskDone } from './task-actions';
+import { useT } from '../LangProvider';
 
 export default function CampaignTaskDone({ taskId, campaignId, title, needName, names, done, doneBy, doneTime }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState('');
+  const t = useT();
 
   function save(isDone, name = null) {
     setError('');
@@ -27,7 +29,7 @@ export default function CampaignTaskDone({ taskId, campaignId, title, needName, 
         disabled={pending}
         onPick={(name) => save(true, name)}
         onUndo={() => {
-          if (confirm(`Undo "${title}"?`)) save(false);
+          if (confirm(t('Undo "{title}"?', { title }))) save(false);
         }}
       />
       {error && <div className="hint" style={{ color: '#b42318' }}>{error}</div>}

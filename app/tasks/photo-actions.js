@@ -5,6 +5,7 @@
 import { revalidatePath } from 'next/cache';
 import { db } from '../../lib/supabase';
 import { vnDay } from '../../lib/tasks';
+import { getT } from '../../lib/i18n-server';
 
 const BUCKET = 'task-photos';
 const MAX_PHOTOS = 10;
@@ -27,16 +28,17 @@ async function countPhotos(supabase, day, templateId) {
 
 // Returns { photo } or { error, stale }
 export async function uploadTaskPhoto(formData) {
+  const t = await getT();
   try {
     const day = String(formData.get('day') ?? '');
     const templateId = Number(formData.get('template_id'));
     const file = formData.get('file');
 
-    if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
-    if (!templateId) return { error: 'Task not found.' };
-    if (!file || typeof file !== 'object' || !file.size) return { error: 'No photo was received.' };
-    if (!file.type?.startsWith('image/')) return { error: 'Please choose an image file.' };
-    if (file.size > MAX_BYTES) return { error: 'The photo is too large (over 4 MB).' };
+    if (day !== vnDay()) return { error: t('A new day has started. The list is refreshing.'), stale: true };
+    if (!templateId) return { error: t('Task not found.') };
+    if (!file || typeof file !== 'object' || !file.size) return { error: t('No photo was received.') };
+    if (!file.type?.startsWith('image/')) return { error: t('Please choose an image file.') };
+    if (file.size > MAX_BYTES) return { error: t('The photo is too large (over 4 MB).') };
 
     const supabase = db();
 
@@ -48,16 +50,16 @@ export async function uploadTaskPhoto(formData) {
       .eq('template_id', templateId)
       .maybeSingle();
     if (planError) return { error: planError.message };
-    if (!planned) return { error: 'This task is not on today\'s list any more. The list is refreshing.', stale: true };
+    if (!planned) return { error: (await getT())("This task is not on today's list any more. The list is refreshing."), stale: true };
 
     if ((await countPhotos(supabase, day, templateId)) >= MAX_PHOTOS) {
-      return { error: `This task already has ${MAX_PHOTOS} photos.` };
+      return { error: t('This task already has {max} photos.', { max: MAX_PHOTOS }) };
     }
 
     const ext = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const path = `${day}/${templateId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
-    if (uploadError) return { error: 'Upload failed: ' + uploadError.message };
+    if (uploadError) return { error: t('Upload failed:') + ' ' + uploadError.message };
     const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 
     const { data: photo, error: insertError } = await supabase
@@ -74,7 +76,7 @@ export async function uploadTaskPhoto(formData) {
     if ((await countPhotos(supabase, day, templateId)) > MAX_PHOTOS) {
       await supabase.from('task_photos').delete().eq('id', photo.id);
       await supabase.storage.from(BUCKET).remove([path]);
-      return { error: `This task already has ${MAX_PHOTOS} photos.` };
+      return { error: t('This task already has {max} photos.', { max: MAX_PHOTOS }) };
     }
 
     refresh();
@@ -86,6 +88,7 @@ export async function uploadTaskPhoto(formData) {
 
 // Returns { ok } or { error }
 export async function deleteTaskPhoto(photoId) {
+  const t = await getT();
   try {
     const supabase = db();
     const id = Number(photoId);
@@ -108,7 +111,7 @@ export async function deleteTaskPhoto(photoId) {
         .eq('day', photo.day)
         .eq('template_id', photo.template_id);
       if (doneBoxes) {
-        return { error: 'This task needs at least 1 photo while it is marked done. Add the new photo first, or undo the done box.' };
+        return { error: t('This task needs at least 1 photo while it is marked done. Add the new photo first, or undo the done box.') };
       }
     }
 

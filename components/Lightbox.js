@@ -6,8 +6,10 @@
 
 import { useEffect, useState } from 'react';
 import './photos.css';
+import { useT } from '../app/LangProvider';
 
 export default function Lightbox({ images, index, onClose, onChange }) {
+  const t = useT();
   const [zoomed, setZoomed] = useState(false);
   const count = images.length;
   const open = index !== null && index !== undefined && Boolean(images[index]);
@@ -34,12 +36,12 @@ export default function Lightbox({ images, index, onClose, onChange }) {
   if (!open) return null;
 
   return (
-    <div className="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <div className="lb" role="dialog" aria-modal="true" aria-label={t('Photo viewer')}>
       <div className="lb-bar">
         <span>{index + 1} / {count}</span>
         <div className="lb-actions">
-          <button type="button" onClick={() => setZoomed((z) => !z)}>{zoomed ? 'Fit to screen' : 'Zoom in'}</button>
-          <button type="button" onClick={onClose} aria-label="Close">✕ Close</button>
+          <button type="button" onClick={() => setZoomed((z) => !z)}>{zoomed ? t('Fit to screen') : t('Zoom in')}</button>
+          <button type="button" onClick={onClose} aria-label={t('Close')}>✕ {t('Close')}</button>
         </div>
       </div>
 
@@ -60,8 +62,8 @@ export default function Lightbox({ images, index, onClose, onChange }) {
 
       {count > 1 && (
         <>
-          <button type="button" className="lb-nav left" onClick={() => onChange((index - 1 + count) % count)} aria-label="Previous photo">‹</button>
-          <button type="button" className="lb-nav right" onClick={() => onChange((index + 1) % count)} aria-label="Next photo">›</button>
+          <button type="button" className="lb-nav left" onClick={() => onChange((index - 1 + count) % count)} aria-label={t('Previous photo')}>‹</button>
+          <button type="button" className="lb-nav right" onClick={() => onChange((index + 1) % count)} aria-label={t('Next photo')}>›</button>
         </>
       )}
     </div>

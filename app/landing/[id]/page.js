@@ -7,14 +7,18 @@ import SettingsFields from '../SettingsFields';
 import DeleteButton from '../DeleteButton';
 import Editor from './Editor';
 import LinkButtons from '../LinkButtons';
+import { getLang } from '../../../lib/i18n-server';
+import { makeT } from '../../../lib/i18n';
 
 export default async function EditLandingPage({ params, searchParams }) {
   const { id } = await params;
   const { created, saved, error: formError } = await searchParams;
   const supabase = db();
+  const lang = await getLang();
+  const t = makeT(lang);
 
   const { data: page, error } = await supabase.from('landing_pages').select('*').eq('id', Number(id)).maybeSingle();
-  if (error) return <p className="notice">Database error: {error.message}</p>;
+  if (error) return <p className="notice">{t('Database error:')} {error.message}</p>;
   if (!page) notFound();
   const { data: partners } = await supabase.from('partners').select('id, name').order('name');
   const partnerName = partners?.find((p) => p.id === page.partner_id)?.name ?? null;
@@ -29,73 +33,71 @@ export default async function EditLandingPage({ params, searchParams }) {
 
   return (
     <>
-      <p><Link href="/landing">← Back to landing pages</Link></p>
+      <p><Link href="/landing">{t('← Back to landing pages')}</Link></p>
       <div className="page-head">
         <div>
           <h1>{page.title}</h1>
           <p className="hint" style={{ margin: 0 }}>
-            /p/{page.slug} · {page.language === 'vi' ? 'Tiếng Việt' : 'English'} ·{' '}
-            {page.status === 'published' ? 'Published' : 'Draft'} · {page.view_count} views
+            /p/{page.slug} · {page.language === 'vi' ? 'Tiếng Việt' : 'English'}{page.theme?.alt_lang ? ` + ${page.theme.alt_lang === 'vi' ? 'Tiếng Việt' : 'English'}` : ''} ·{' '}
+            {page.status === 'published' ? t('Published') : t('Draft')} · {t('{n} views', { n: page.view_count })}
           </p>
         </div>
         <div className="actions">
           <LinkButtons slug={page.slug} status={page.status} />
           <form action={duplicateLandingPage}>
             <input type="hidden" name="id" value={page.id} />
-            <button type="submit">Duplicate</button>
+            <button type="submit">{t('Duplicate')}</button>
           </form>
           <form action={deleteLandingPage}>
             <input type="hidden" name="id" value={page.id} />
-            <DeleteButton question={`Delete "${page.title}"? This cannot be undone.`} />
+            <DeleteButton question={t('Delete "{title}"? This cannot be undone.', { title: page.title })} />
           </form>
         </div>
       </div>
 
-      {created && <p className="notice ok">Page created. Open a section below to change its text and photos.</p>}
+      {created && <p className="notice ok">{t('Page created. Open a section below to change its text and photos.')}</p>}
       {page.status !== 'published' && !created && (
         <p className="notice">
-          This page is a Draft. Partners can&apos;t open its link yet. When it&apos;s ready, set Status to Published in
-          Page settings. (Save your section changes first.)
+          {t("This page is a Draft. Partners can't open its link yet. When it's ready, set Status to Published in Page settings. (Save your section changes first.)")}
         </p>
       )}
-      {saved && <p className="notice ok">Settings saved.</p>}
-      {formError === 'title' && <p className="notice">Please enter a page name.</p>}
+      {saved && <p className="notice ok">{t('Settings saved.')}</p>}
+      {formError === 'title' && <p className="notice">{t('Please enter a page name.')}</p>}
 
       <details className="card" open={Boolean(saved || formError)}>
-        <summary className="settings-summary">Page settings (name, link, color, font, status)</summary>
+        <summary className="settings-summary">{t('Page settings (name, link, color, font, status)')}</summary>
         <form action={saveLandingSettings} style={{ marginTop: 16 }}>
           <input type="hidden" name="id" value={page.id} />
           <input type="hidden" name="language" value={page.language} />
           <SettingsFields page={page} partners={partners ?? []} showStatus showLanguage={false} />
           <p className="hint">
-            Save your section changes first: saving settings reloads the page. To make the other language, duplicate
-            this page and translate the copy.
+            {t('Save your section changes first: saving settings reloads the page.')}
           </p>
-          <button type="submit" className="primary">Save settings</button>
+          <button type="submit" className="primary">{t('Save settings')}</button>
         </form>
       </details>
 
       {(hasSignupSection || signups?.length > 0) && (
         <details className="card" open={signups?.length > 0}>
-          <summary className="settings-summary">Sign-ups ({signupError ? '?' : signups.length})</summary>
+          <summary className="settings-summary">{t('Sign-ups')} ({signupError ? '?' : signups.length})</summary>
           {signupError ? (
-            <p className="notice" style={{ marginTop: 12 }}>The sign-up list is not ready yet: run schema-step17.sql in Supabase.</p>
+            <p className="notice" style={{ marginTop: 12 }}>{t('The sign-up list is not ready yet: run schema-step17.sql in Supabase.')}</p>
           ) : signups.length === 0 ? (
-            <p className="hint" style={{ marginTop: 12 }}>No sign-ups yet. They show here when customers fill in the form on the published page.</p>
+            <p className="hint" style={{ marginTop: 12 }}>{t('No sign-ups yet. They show here when customers fill in the form on the published page.')}</p>
           ) : (
             <>
               <p style={{ marginTop: 12 }}>
-                <a href={`/landing/${page.id}/signups`} className="button">⤓ Download for Excel (CSV)</a>
+                <a href={`/landing/${page.id}/signups`} className="button">{t('⤓ Download for Excel (CSV)')}</a>
               </p>
               <div style={{ overflowX: 'auto' }}>
                 <table>
                   <thead>
-                    <tr><th>Date</th><th>Event</th><th>Name</th><th>Phone</th><th>Email</th><th>People</th><th>Note</th><th></th></tr>
+                    <tr><th>{t('Date')}</th><th>{t('Event')}</th><th>{t('Name')}</th><th>{t('Phone')}</th><th>{t('Email')}</th><th>{t('People')}</th><th>{t('Note')}</th><th></th></tr>
                   </thead>
                   <tbody>
                     {signups.map((r) => (
                       <tr key={r.id}>
-                        <td style={{ whiteSpace: 'nowrap' }}>{shortDay(vnDay(r.created_at))}, {vnTime(r.created_at)}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{shortDay(vnDay(r.created_at), lang)}, {vnTime(r.created_at)}</td>
                         <td>{r.event}</td>
                         <td>{r.name}</td>
                         <td><a href={`tel:${r.phone.replace(/[^\d+]/g, '')}`}>{r.phone}</a></td>
@@ -106,7 +108,7 @@ export default async function EditLandingPage({ params, searchParams }) {
                           <form action={deleteSignup}>
                             <input type="hidden" name="id" value={r.id} />
                             <input type="hidden" name="page_id" value={page.id} />
-                            <DeleteButton label="Delete" question={`Delete the sign-up of ${r.name}?`} />
+                            <DeleteButton label={t('Delete')} question={t('Delete the sign-up of {name}?', { name: r.name })} />
                           </form>
                         </td>
                       </tr>

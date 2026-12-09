@@ -4,10 +4,12 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { editPost, deletePost } from './actions';
+import { useT } from '../LangProvider';
 
 const small = { padding: '4px 10px' };
 
 export default function PostItem({ post, isIdea, staffNames = [], day }) {
+  const t = useT();
   const [editingOpen, setEditingOpen] = useState(false);
   const [editState, editAction, editing] = useActionState(editPost, null);
   const [deleteState, deleteAction, deleting] = useActionState(deletePost, null);
@@ -24,7 +26,7 @@ export default function PostItem({ post, isIdea, staffNames = [], day }) {
     <div className="ideas-item">
       <div className="ideas-meta">
         <span>
-          <strong>{isIdea ? post.author || 'Anonymous' : 'Anonymous'}</strong>
+          <strong>{isIdea ? post.author || t('Anonymous') : t('Anonymous')}</strong>
           <span className="hint"> · {day}</span>
         </span>
         {!editingOpen && (
@@ -33,13 +35,13 @@ export default function PostItem({ post, isIdea, staffNames = [], day }) {
             className="actions"
             style={{ gap: 14 }}
             onSubmit={(e) => {
-              if (!confirm(`Delete this ${isIdea ? 'idea' : 'feedback'}?`)) e.preventDefault();
+              if (!confirm(isIdea ? t('Delete this idea?') : t('Delete this feedback?'))) e.preventDefault();
             }}
           >
             <input type="hidden" name="id" value={post.id} />
-            <button type="button" className="link-button" style={{ padding: 0 }} onClick={() => setEditingOpen(true)}>Edit</button>
+            <button type="button" className="link-button" style={{ padding: 0 }} onClick={() => setEditingOpen(true)}>{t('Edit')}</button>
             <button type="submit" className="link-button" disabled={deleting} style={{ padding: 0, color: '#b42318' }}>
-              {deleting ? 'Deleting...' : 'Delete'}
+              {deleting ? t('Deleting...') : t('Delete')}
             </button>
             {deleteState?.error && <span style={{ color: '#b42318', fontSize: 13 }}>{deleteState.error}</span>}
           </form>
@@ -54,13 +56,13 @@ export default function PostItem({ post, isIdea, staffNames = [], day }) {
           </div>
           <div className="actions" style={{ gap: 6 }}>
             {isIdea && (
-              <select name="author" defaultValue={post.author ?? ''} aria-label="Name" style={{ padding: '4px 8px' }}>
-                <option value="">Anonymous (no name)</option>
+              <select name="author" defaultValue={post.author ?? ''} aria-label={t('Name')} style={{ padding: '4px 8px' }}>
+                <option value="">{t('Anonymous (no name)')}</option>
                 {names.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             )}
-            <button type="submit" className="primary" disabled={editing} style={small}>{editing ? 'Saving...' : 'Save'}</button>
-            <button type="button" style={small} onClick={() => setEditingOpen(false)}>Cancel</button>
+            <button type="submit" className="primary" disabled={editing} style={small}>{editing ? t('Saving...') : t('Save')}</button>
+            <button type="button" style={small} onClick={() => setEditingOpen(false)}>{t('Cancel')}</button>
             {editState?.error && <span style={{ color: '#b42318', fontSize: 13 }}>{editState.error}</span>}
           </div>
         </form>

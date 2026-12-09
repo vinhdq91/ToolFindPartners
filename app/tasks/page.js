@@ -5,9 +5,13 @@ import { vnDay, prettyDay } from '../../lib/tasks';
 import { getSettings } from '../../lib/settings';
 import { ensureDayPlan } from '../../lib/auto-plan';
 import TaskBoard from './TaskBoard';
+import { getLang } from '../../lib/i18n-server';
+import { makeT } from '../../lib/i18n';
 
 export default async function TasksToday() {
   await connection(); // always read fresh data, never a saved copy
+  const lang = await getLang();
+  const t = makeT(lang);
   const today = vnDay();
   const supabase = db();
 
@@ -24,7 +28,7 @@ export default async function TasksToday() {
     // If the photo table is not made yet, the board still works without photos
     supabase.from('task_photos').select('id, template_id, url').eq('day', today).order('id'),
   ]);
-  if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
+  if (error || doneError) return <p className="notice">{t('Database error:')} {(error ?? doneError).message}</p>;
 
   // Tasks removed from the task list do not show any more
   const items = planRows
@@ -45,28 +49,28 @@ export default async function TasksToday() {
     <>
       <div className="page-head">
         <div>
-          <h1>Today&apos;s tasks</h1>
-          <p className="hint" style={{ margin: 0 }}>{prettyDay(today)}</p>
+          <h1>{t("Today's tasks")}</h1>
+          <p className="hint" style={{ margin: 0 }}>{prettyDay(today, lang)}</p>
         </div>
         <div className="actions">
-          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">Plan tasks</Link>
-          <Link href="/tasks/history" className="button">History</Link>
-          <Link href="/tasks/report" className="button">Report</Link>
-          <Link href="/tasks/manage" target="_blank" rel="noopener" className="button">Manage tasks</Link>
+          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">{t('Plan tasks')}</Link>
+          <Link href="/tasks/history" className="button">{t('History')}</Link>
+          <Link href="/tasks/report" className="button">{t('Report')}</Link>
+          <Link href="/tasks/manage" target="_blank" rel="noopener" className="button">{t('Manage tasks')}</Link>
         </div>
       </div>
 
       {copiedFrom && items.length > 0 && (
         <p className="hint">
-          Today&apos;s tasks were copied from {prettyDay(copiedFrom)}. The manager can change them in Plan tasks.
+          {t("Today's tasks were copied from {day}. The manager can change them in Plan tasks.", { day: prettyDay(copiedFrom, lang) })}
         </p>
       )}
 
       {items.length === 0 ? (
         <div className="card">
-          <p>No tasks are planned for today.</p>
-          <p className="hint">Choose today&apos;s tasks from your task list. You can also copy the tasks of another day.</p>
-          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">Plan today&apos;s tasks</Link>
+          <p>{t('No tasks are planned for today.')}</p>
+          <p className="hint">{t("Choose today's tasks from your task list. You can also copy the tasks of another day.")}</p>
+          <Link href={`/tasks/plan?day=${today}`} target="_blank" rel="noopener" className="button primary">{t("Plan today's tasks")}</Link>
         </div>
       ) : (
         <TaskBoard

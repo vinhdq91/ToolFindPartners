@@ -7,9 +7,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { compressImage, tooBig } from '../../../lib/compress';
 import { uploadPhotos } from './photo-actions';
+import { useT } from '../../LangProvider';
 
 export default function PhotoUploader({ partnerId }) {
   const router = useRouter();
+  const t = useT();
   const [files, setFiles] = useState([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,11 +23,11 @@ export default function PhotoUploader({ partnerId }) {
     let done = 0;
     const problems = [];
     for (const original of files) {
-      setStatus(`Uploading ${done + 1} of ${files.length}...`);
+      setStatus(t('Uploading {n} of {total}...', { n: done + 1, total: files.length }));
       try {
         const file = await compressImage(original);
         if (tooBig(file)) {
-          problems.push(`${original.name} is too large`);
+          problems.push(t('{name} is too large', { name: original.name }));
           continue;
         }
         const fd = new FormData();
@@ -40,7 +42,7 @@ export default function PhotoUploader({ partnerId }) {
     setBusy(false);
     setFiles([]);
     setInputKey((k) => k + 1);
-    setStatus(problems.length ? `Uploaded ${done}. Problems: ${problems.join('; ')}` : `Uploaded ${done} photo(s).`);
+    setStatus(problems.length ? t('Uploaded {n}. Problems: {list}', { n: done, list: problems.join('; ') }) : t('Uploaded {n} photo(s).', { n: done }));
     router.refresh();
   }
 
@@ -58,7 +60,7 @@ export default function PhotoUploader({ partnerId }) {
         }}
       />
       <button type="button" onClick={upload} disabled={busy || !files.length}>
-        {busy ? 'Uploading...' : 'Upload photos'}
+        {busy ? t('Uploading...') : t('Upload photos')}
       </button>
       {status && <span className="hint">{status}</span>}
     </div>

@@ -5,6 +5,7 @@
 import { revalidatePath } from 'next/cache';
 import { db } from '../../../lib/supabase';
 import { findImages } from '../../../lib/images';
+import { getT } from '../../../lib/i18n-server';
 
 const BUCKET = 'partner-photos';
 const MAX_FILE_MB = 8;
@@ -49,7 +50,7 @@ export async function uploadPhotos(formData) {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
     const path = `${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
-    if (error) throw new Error('Upload failed: ' + error.message);
+    if (error) throw new Error((await getT())('Upload failed:') + ' ' + error.message);
     added.push(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
   }
 

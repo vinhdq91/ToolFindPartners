@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db, manualId, cleanUrl } from '../../lib/supabase';
 import { TYPES } from '../../lib/constants';
+import { getT } from '../../lib/i18n-server';
 
 async function addPartner(formData) {
   'use server';
@@ -41,50 +42,51 @@ const ERRORS = {
 
 export default async function AddPage({ searchParams }) {
   const { error } = await searchParams;
+  const tr = await getT();
 
   return (
     <>
-      <h1>Add a partner</h1>
-      {error && <p className="notice">{ERRORS[error] ?? 'Something went wrong.'}</p>}
+      <h1>{tr('Add a partner')}</h1>
+      {error && <p className="notice">{tr(ERRORS[error] ?? 'Something went wrong.')}</p>}
 
       <form action={addPartner} className="card" style={{ maxWidth: 700 }}>
         <div className="field">
-          <label>Name *</label>
+          <label>{tr('Name *')}</label>
           <input name="name" required />
         </div>
         <div className="field">
-          <label>Type</label>
+          <label>{tr('Type')}</label>
           <select name="type" defaultValue="hotel">
             {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
         <div className="field">
-          <label>Website (website or Facebook is needed)</label>
+          <label>{tr('Website (website or Facebook is needed)')}</label>
           <input name="website" placeholder="https://..." />
         </div>
         <div className="field">
-          <label>Facebook page</label>
+          <label>{tr('Facebook page')}</label>
           <input name="facebook_url" placeholder="https://facebook.com/..." />
         </div>
         <div className="grid2">
           <div className="field">
-            <label>Email</label>
+            <label>{tr('Email')}</label>
             <input name="email" type="email" />
           </div>
           <div className="field">
-            <label>Phone</label>
+            <label>{tr('Phone')}</label>
             <input name="phone" />
           </div>
         </div>
         <div className="field">
-          <label>Address</label>
+          <label>{tr('Address')}</label>
           <input name="address" />
         </div>
         <div className="field">
-          <label>Notes</label>
-          <input name="notes" placeholder="Anything useful, e.g. who you talked to" />
+          <label>{tr('Notes')}</label>
+          <input name="notes" placeholder={tr('Anything useful, e.g. who you talked to')} />
         </div>
-        <button type="submit" className="primary">Add partner</button>
+        <button type="submit" className="primary">{tr('Add partner')}</button>
       </form>
     </>
   );

@@ -6,9 +6,13 @@ import { vnDay, prettyDay, vnTime } from '../../../../lib/tasks';
 import { isDay, shiftDay } from '../../../../lib/task-plan';
 import PhotoGallery from '../../../../components/PhotoGallery';
 import '../../tasks.css';
+import { getLang } from '../../../../lib/i18n-server';
+import { makeT } from '../../../../lib/i18n';
 
 export default async function DayDetailsPage({ params }) {
   await connection();
+  const lang = await getLang();
+  const tr = makeT(lang);
   const { day } = await params;
   if (!isDay(day)) notFound();
   const today = vnDay();
@@ -20,7 +24,7 @@ export default async function DayDetailsPage({ params }) {
     // If the photo table is not made yet, the page still works without photos
     supabase.from('task_photos').select('template_id, url').eq('day', day).order('id'),
   ]);
-  if (error || doneError) return <p className="notice">Database error: {(error ?? doneError).message}</p>;
+  if (error || doneError) return <p className="notice">{tr('Database error:')} {(error ?? doneError).message}</p>;
 
   const items = planRows
     .filter((p) => p.task_templates)
@@ -41,25 +45,25 @@ export default async function DayDetailsPage({ params }) {
 
   return (
     <>
-      <p><Link href="/tasks/history">← Back to history</Link></p>
+      <p><Link href="/tasks/history">{tr('← Back to history')}</Link></p>
       <div className="page-head">
         <div>
-          <h1>{prettyDay(day)}</h1>
+          <h1>{prettyDay(day, lang)}</h1>
           <p className="hint" style={{ margin: 0 }}>
-            {day > today ? 'Planned for the future' : `${done} of ${total} tasks done (${percent}%)`}
+            {day > today ? tr('Planned for the future') : tr('{done} of {total} tasks done ({percent}%)', { done, total, percent })}
           </p>
         </div>
         <div className="actions">
-          <Link href={`/tasks/history/${shiftDay(day, -1)}`} className="button">← Day before</Link>
-          <Link href={`/tasks/history/${shiftDay(day, 1)}`} className="button">Day after →</Link>
-          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button primary">Edit plan</Link>
+          <Link href={`/tasks/history/${shiftDay(day, -1)}`} className="button">{tr('← Day before')}</Link>
+          <Link href={`/tasks/history/${shiftDay(day, 1)}`} className="button">{tr('Day after →')}</Link>
+          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button primary">{tr('Edit plan')}</Link>
         </div>
       </div>
 
       {items.length === 0 ? (
         <div className="card">
-          <p>No tasks were planned for this day.</p>
-          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button">Plan this day</Link>
+          <p>{tr('No tasks were planned for this day.')}</p>
+          <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button">{tr('Plan this day')}</Link>
         </div>
       ) : (
         categories.map((cat) => (
@@ -69,15 +73,15 @@ export default async function DayDetailsPage({ params }) {
               <div key={t.id} className="task-row">
                 <div className="task-title">
                   {t.title}
-                  {t.times > 1 && <span className="hint"> · {t.times} times</span>}
-                  {t.archived_at && <span className="hint"> (removed from the task list)</span>}
+                  {t.times > 1 && <span className="hint"> · {tr('{n} times', { n: t.times })}</span>}
+                  {t.archived_at && <span className="hint"> {tr('(removed from the task list)')}</span>}
                 </div>
                 <div className="task-slots">
                   {Array.from({ length: t.times }, (_, i) => {
                     const c = doneMap.get(`${t.id}:${i + 1}`);
                     return (
                       <span key={i} className={`slot-pill ${c ? 'is-done' : ''}`}>
-                        {c ? `✓ ${c.done_by || 'Done'} · ${vnTime(c.done_at)}` : day > today ? 'Planned' : 'Not done'}
+                        {c ? `✓ ${c.done_by || tr('Done')} · ${vnTime(c.done_at)}` : day > today ? tr('Planned') : tr('Not done')}
                       </span>
                     );
                   })}

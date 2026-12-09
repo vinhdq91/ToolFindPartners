@@ -9,6 +9,7 @@ import { vnDay } from '../../lib/tasks';
 import { isDay, clampTimes } from '../../lib/task-plan';
 import { keyIsValid, withKey } from '../../lib/manager';
 import { markDayPlanned } from '../../lib/auto-plan';
+import { getT } from '../../lib/i18n-server';
 
 // Plan and task-list changes need the manager key (made when the manager code is entered).
 // Without a valid key, go back to the page without the key: it shows the code popup. Returns the key.
@@ -29,7 +30,8 @@ function refresh() {
 // Mark one box done. doneBy = the staff name (needed only when the task has "Require staff name").
 // Returns { ok } or { already } or { error, stale }.
 export async function completeTask(day, templateId, slot, doneBy) {
-  if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
+  const t = await getT();
+  if (day !== vnDay()) return { error: t('A new day has started. The list is refreshing.'), stale: true };
   const name = String(doneBy ?? '').trim().slice(0, 60) || null;
   const row = { template_id: Number(templateId), slot: Number(slot) || 1, day, done_by: name };
   const supabase = db();
@@ -43,7 +45,7 @@ export async function completeTask(day, templateId, slot, doneBy) {
     .maybeSingle();
   if (planError) return { error: planError.message };
   if (!planned || row.slot < 1 || row.slot > planned.times) {
-    return { error: 'This task is not on today\'s list any more. The list is refreshing.', stale: true };
+    return { error: (await getT())("This task is not on today's list any more. The list is refreshing."), stale: true };
   }
 
   // A task that needs a photo can only be marked done after at least 1 photo is attached today
@@ -53,7 +55,7 @@ export async function completeTask(day, templateId, slot, doneBy) {
     .eq('id', row.template_id)
     .maybeSingle();
   if (templateError) return { error: templateError.message };
-  if (template?.require_name && !name) return { error: 'Please choose your name.', stale: true };
+  if (template?.require_name && !name) return { error: t('Please choose your name.'), stale: true };
   if (template?.require_photo) {
     const { count, error: photoError } = await supabase
       .from('task_photos')
@@ -61,7 +63,7 @@ export async function completeTask(day, templateId, slot, doneBy) {
       .eq('day', day)
       .eq('template_id', row.template_id);
     if (photoError) return { error: photoError.message };
-    if (!count) return { error: 'This task needs at least 1 photo before it can be marked done. Attach a photo first.' };
+    if (!count) return { error: t('This task needs at least 1 photo before it can be marked done. Attach a photo first.') };
   }
 
   const { error } = await supabase.from('task_completions').insert(row);
@@ -78,7 +80,8 @@ export async function completeTask(day, templateId, slot, doneBy) {
 
 // Undo a box for today (for mistakes)
 export async function undoTask(day, templateId, slot) {
-  if (day !== vnDay()) return { error: 'A new day has started. The list is refreshing.', stale: true };
+  const t = await getT();
+  if (day !== vnDay()) return { error: t('A new day has started. The list is refreshing.'), stale: true };
   const { error } = await db()
     .from('task_completions')
     .delete()

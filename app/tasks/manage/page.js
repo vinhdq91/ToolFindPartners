@@ -4,18 +4,19 @@ import { db } from '../../../lib/supabase';
 import { addTemplate, updateTemplate, archiveTemplate, restoreTemplate } from '../actions';
 import { keyIsValid, withKey } from '../../../lib/manager';
 import CodeGate from '../CodeGate';
+import { getT } from '../../../lib/i18n-server';
 
 const CATEGORY_IDEAS = ['Social media', 'Partners', 'Workshop', 'Customers', 'Other'];
 
-function TemplateFields({ t = {}, k }) {
+function TemplateFields({ t = {}, k, tr }) {
   return (
     <>
       <input type="hidden" name="k" value={k} />
-      <label className="tm-title">Task <input name="title" required defaultValue={t.title ?? ''} placeholder="e.g. Comment on Facebook" /></label>
-      <label>Group <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
-      <label className="tm-small">Order <input name="sort_order" type="number" defaultValue={t.sort_order ?? 0} /></label>
+      <label className="tm-title">{tr('Task')} <input name="title" required defaultValue={t.title ?? ''} placeholder={tr('e.g. Comment on Facebook')} /></label>
+      <label>{tr('Group')} <input name="category" list="task-categories" defaultValue={t.category ?? 'Social media'} /></label>
+      <label className="tm-small">{tr('Order')} <input name="sort_order" type="number" defaultValue={t.sort_order ?? 0} /></label>
       <label style={{ flexBasis: '100%' }}>
-        Description (optional): how to do this task, rules, examples
+        {tr('Description (optional): how to do this task, rules, examples')}
         <textarea name="description" rows={2} defaultValue={t.description ?? ''} />
       </label>
       <label style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
@@ -25,7 +26,7 @@ function TemplateFields({ t = {}, k }) {
           defaultChecked={Boolean(t.require_photo)}
           style={{ width: 18, height: 18, flex: 'none' }}
         />
-        Require upload images: nobody can mark this task done until at least 1 photo is attached
+        {tr('Require upload images: nobody can mark this task done until at least 1 photo is attached')}
       </label>
       <label style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
         <input
@@ -34,7 +35,7 @@ function TemplateFields({ t = {}, k }) {
           defaultChecked={Boolean(t.require_name)}
           style={{ width: 18, height: 18, flex: 'none' }}
         />
-        Require staff name: staff must choose their name to mark this task done (not ticked = a normal &quot;Mark done&quot; button)
+        {tr('Require staff name: staff must choose their name to mark this task done (not ticked = a normal "Mark done" button)')}
       </label>
     </>
   );
@@ -42,52 +43,51 @@ function TemplateFields({ t = {}, k }) {
 
 export default async function ManageTasks({ searchParams }) {
   await connection();
+  const tr = await getT();
   const { wrong, expired, k } = await searchParams;
   if (!keyIsValid(k)) {
-    return <CodeGate back="/tasks/manage" wrong={wrong === '1'} expired={expired === '1' || Boolean(k)} title="Manage tasks" />;
+    return <CodeGate back="/tasks/manage" wrong={wrong === '1'} expired={expired === '1' || Boolean(k)} title={tr('Manage tasks')} />;
   }
   const { data: templates, error } = await db().from('task_templates').select('*').order('sort_order').order('id');
-  if (error) return <p className="notice">Database error: {error.message}</p>;
+  if (error) return <p className="notice">{tr('Database error:')} {error.message}</p>;
   const active = templates.filter((t) => !t.archived_at);
   const archived = templates.filter((t) => t.archived_at);
 
   return (
     <>
       <div className="page-head">
-        <h1>Manage tasks</h1>
-        <Link href={withKey('/tasks/plan', k)} className="button primary">Plan tasks for a day</Link>
+        <h1>{tr('Manage tasks')}</h1>
+        <Link href={withKey('/tasks/plan', k)} className="button primary">{tr('Plan tasks for a day')}</Link>
       </div>
-      <p className="hint">Close this browser tab when you finish. Next time the code is asked again.</p>
+      <p className="hint">{tr('Close this browser tab when you finish. Next time the code is asked again.')}</p>
       <p className="hint">
-        This is your task list. It only holds the tasks you can choose from. To decide which tasks are done on a
-        certain day, use &quot;Plan tasks for a day&quot;.
+        {tr('This is your task list. It only holds the tasks you can choose from. To decide which tasks are done on a certain day, use "Plan tasks for a day".')}
       </p>
       <datalist id="task-categories">
         {CATEGORY_IDEAS.map((c) => <option key={c} value={c} />)}
       </datalist>
 
       <form action={addTemplate} className="card tm-row">
-        <TemplateFields k={k} />
-        <button type="submit" className="primary">+ Add task</button>
+        <TemplateFields k={k} tr={tr} />
+        <button type="submit" className="primary">{tr('+ Add task')}</button>
       </form>
       <p className="hint">
-        Lower &quot;Order&quot; numbers show first. How many times a task is done each day (for example 3 comments)
-        is set in &quot;Plan tasks for a day&quot;.
+        {tr('Lower "Order" numbers show first. How many times a task is done each day (for example 3 comments) is set in "Plan tasks for a day".')}
       </p>
 
       <div className="card">
-        <h2>Task list ({active.length})</h2>
+        <h2>{tr('Task list ({n})', { n: active.length })}</h2>
         {active.map((t) => (
           <div key={t.id} className="tm-item tm-task">
             <form action={updateTemplate} className="tm-row">
               <input type="hidden" name="id" value={t.id} />
-              <TemplateFields t={t} k={k} />
-              <button type="submit">Save</button>
+              <TemplateFields t={t} k={k} tr={tr} />
+              <button type="submit">{tr('Save')}</button>
             </form>
             <form action={archiveTemplate}>
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="k" value={k} />
-              <button type="submit" className="danger">Remove</button>
+              <button type="submit" className="danger">{tr('Remove')}</button>
             </form>
           </div>
         ))}
@@ -95,17 +95,16 @@ export default async function ManageTasks({ searchParams }) {
 
       {archived.length > 0 && (
         <details className="card">
-          <summary className="settings-summary">Removed tasks ({archived.length})</summary>
+          <summary className="settings-summary">{tr('Removed tasks ({n})', { n: archived.length })}</summary>
           <p className="hint">
-            A removed task does not show on the lists of today or the future. Its history stays in History and Report.
-            Restore puts it back in the task list.
+            {tr('A removed task does not show on the lists of today or the future. Its history stays in History and Report. Restore puts it back in the task list.')}
           </p>
           {archived.map((t) => (
             <form key={t.id} action={restoreTemplate} className="tm-archived">
               <input type="hidden" name="id" value={t.id} />
               <input type="hidden" name="k" value={k} />
               <span>{t.title} <span className="hint">({t.category})</span></span>
-              <button type="submit">Restore</button>
+              <button type="submit">{tr('Restore')}</button>
             </form>
           ))}
         </details>

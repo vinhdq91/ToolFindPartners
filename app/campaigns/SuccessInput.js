@@ -4,8 +4,10 @@
 // Leave the number box empty if you do not want to rate yet.
 
 import { useState } from 'react';
+import { useT } from '../LangProvider';
 
 export default function SuccessInput({ name = 'success_percent', defaultValue = null }) {
+  const t = useT();
   const [value, setValue] = useState(defaultValue === null || defaultValue === undefined ? '' : String(defaultValue));
   const slider = value === '' ? 0 : Math.min(100, Math.max(0, Number(value) || 0));
 
@@ -18,7 +20,7 @@ export default function SuccessInput({ name = 'success_percent', defaultValue = 
         step={5}
         value={slider}
         onChange={(event) => setValue(event.target.value)}
-        aria-label="Success in percent"
+        aria-label={t('Success in percent')}
         style={{ flex: 1, minWidth: 200, padding: 0 }}
       />
       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

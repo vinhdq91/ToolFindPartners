@@ -5,7 +5,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '../../lib/supabase';
-import { slugify, defaultBlocks, COLORS, FONTS, BLOCK_LABELS } from '../../lib/landing';
+import { getT } from '../../lib/i18n-server';
+import { slugify, defaultBlocks, COLORS, FONTS, BLOCK_LABELS, otherLang } from '../../lib/landing';
 
 const IMAGE_BUCKET = 'landing-images';
 const MAX_IMAGE_MB = 8;
@@ -30,13 +31,24 @@ async function uniqueSlug(base, excludeId = null) {
   return `${root}-${Date.now().toString(36)}`;
 }
 
-function cleanTheme(formData) {
+function cleanTheme(formData, language) {
   const color = text(formData, 'color');
   const font = text(formData, 'font');
-  return {
+  const theme = {
     color: COLORS.some((c) => c.value === color) ? color : COLORS[0].value,
     font: FONTS.some((f) => f.value === font) ? font : FONTS[0].value,
   };
+  // "Two languages" ticked: visitors can switch to the other language
+  if (formData.get('two_languages')) theme.alt_lang = otherLang(language);
+  return theme;
+}
+
+// Translations of a section: { vi: {...} } or { en: {...} }, nothing else
+function cleanAlt(alt) {
+  if (!alt || typeof alt !== 'object') return undefined;
+  const out = {};
+  for (const lang of ['vi', 'en']) if (alt[lang] && typeof alt[lang] === 'object') out[lang] = alt[lang];
+  return Object.keys(out).length ? out : undefined;
 }
 
 export async function createLandingPage(formData) {
@@ -49,7 +61,7 @@ export async function createLandingPage(formData) {
     title,
     slug: await uniqueSlug(text(formData, 'slug') || title),
     language,
-    theme: cleanTheme(formData),
+    theme: cleanTheme(formData, language),
     blocks: defaultBlocks(language),
     partner_id: partnerId,
   };
@@ -64,13 +76,14 @@ export async function saveLandingSettings(formData) {
   const title = text(formData, 'title');
   if (!title) redirect(`/landing/${id}?error=title`);
 
+  const language = text(formData, 'language') === 'vi' ? 'vi' : 'en';
   const update = {
     title,
     slug: await uniqueSlug(text(formData, 'slug') || title, id),
-    language: text(formData, 'language') === 'vi' ? 'vi' : 'en',
+    language,
     status: text(formData, 'status') === 'published' ? 'published' : 'draft',
     partner_id: Number(text(formData, 'partner_id')) || null,
-    theme: cleanTheme(formData),
+    theme: cleanTheme(formData, language),
     updated_at: new Date().toISOString(),
   };
   const { error } = await db().from('landing_pages').update(update).eq('id', id);
@@ -82,7 +95,7 @@ export async function saveLandingSettings(formData) {
 
 // Called by the editor with the whole list of sections. Returns { ok } or { error }.
 export async function saveLandingBlocks(id, blocks) {
-  if (!Array.isArray(blocks)) return { error: 'Sections are missing.' };
+  if (!Array.isArray(blocks)) return { error: (await getT())('Sections are missing.') };
   const clean = [];
   for (const b of blocks) {
     if (!b || typeof b !== 'object' || !BLOCK_LABELS[b.type]) continue;
@@ -91,9 +104,10 @@ export async function saveLandingBlocks(id, blocks) {
       type: b.type,
       visible: b.visible !== false,
       data: b.data && typeof b.data === 'object' ? b.data : {},
+      ...(cleanAlt(b.alt) ? { alt: cleanAlt(b.alt) } : {}),
     });
   }
-  if (JSON.stringify(clean).length > 500_000) return { error: 'The page is too large to save.' };
+  if (JSON.stringify(clean).length > 500_000) return { error: (await getT())('The page is too large to save.') };
 
   const { error } = await db()
     .from('landing_pages')
@@ -108,15 +122,15 @@ export async function saveLandingBlocks(id, blocks) {
 export async function uploadLandingImage(formData) {
   const pageId = Number(formData.get('page_id'));
   const file = formData.get('file');
-  if (!file || typeof file !== 'object' || !file.size) return { error: 'No file.' };
-  if (!file.type?.startsWith('image/')) return { error: 'Please choose an image file.' };
-  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return { error: `Photo is larger than ${MAX_IMAGE_MB} MB.` };
+  if (!file || typeof file !== 'object' || !file.size) return { error: (await getT())('No file.') };
+  if (!file.type?.startsWith('image/')) return { error: (await getT())('Please choose an image file.') };
+  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return { error: (await getT())('Photo is larger than {mb} MB.', { mb: MAX_IMAGE_MB }) };
 
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${pageId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const supabase = db();
   const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type });
-  if (error) return { error: 'Upload failed: ' + error.message };
+  if (error) return { error: (await getT())('Upload failed:') + ' ' + error.message };
   return { url: supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl };
 }
 

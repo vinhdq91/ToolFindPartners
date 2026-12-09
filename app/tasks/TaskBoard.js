@@ -11,6 +11,7 @@ import { uploadTaskPhoto, deleteTaskPhoto } from './photo-actions';
 import { compressImage, tooBig } from '../../lib/compress';
 import Lightbox from '../../components/Lightbox';
 import DoneSelect from '../../components/DoneSelect';
+import { useT } from '../LangProvider';
 
 const REFRESH_SECONDS = 15;
 const MAX_PHOTOS = 10;
@@ -23,6 +24,7 @@ function timeOf(iso) {
 
 export default function TaskBoard({ day, items, completions, photos: initialPhotos = [], staffNames = [] }) {
   const router = useRouter();
+  const tr = useT();
   const [done, setDone] = useState(completions);
   const [photos, setPhotos] = useState(initialPhotos);
   const [hiddenIds, setHiddenIds] = useState(() => new Set()); // tasks whose photos are hidden (none by default)
@@ -75,7 +77,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
     const result = await completeTask(day, t.id, slot, name);
     setBusyKey(null);
     if (result?.already) {
-      setMessage(`"${t.title}" was just done by someone else. No need to do it again.`);
+      setMessage(tr('"{title}" was just done by someone else. No need to do it again.', { title: t.title }));
     } else if (result?.error) {
       setDone((d) => d.filter((x) => !(x.template_id === t.id && x.slot === slot)));
       setMessage(result.error);
@@ -84,7 +86,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
   }
 
   async function undo(t, slot) {
-    if (!confirm(`Undo "${t.title}"?`)) return;
+    if (!confirm(tr('Undo "{title}"?', { title: t.title }))) return;
     setDone((d) => d.filter((x) => !(x.template_id === t.id && x.slot === slot)));
     const result = await undoTask(day, t.id, slot);
     if (result?.error) setMessage(result.error);
@@ -100,12 +102,12 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
 
     const room = MAX_PHOTOS - (photosByTask.get(t.id)?.length ?? 0);
     if (room <= 0) {
-      setMessage(`"${t.title}" already has ${MAX_PHOTOS} photos. Delete one to add another.`);
+      setMessage(tr('"{title}" already has {max} photos. Delete one to add another.', { title: t.title, max: MAX_PHOTOS }));
       return;
     }
     const problems = [];
     if (files.length > room) {
-      problems.push(`Only ${MAX_PHOTOS} photos for each task: ${files.length - room} photo(s) were skipped.`);
+      problems.push(tr('Only {max} photos for each task: {n} photo(s) were skipped.', { max: MAX_PHOTOS, n: files.length - room }));
     }
 
     setUploadingId(t.id);
@@ -114,7 +116,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
       try {
         const file = await compressImage(original, PHOTO_SIZE);
         if (tooBig(file)) {
-          problems.push(`"${original.name}" is too large (over 4 MB).`);
+          problems.push(tr('"{name}" is too large (over 4 MB).', { name: original.name }));
           continue;
         }
         const form = new FormData();
@@ -134,7 +136,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
   }
 
   async function removePhoto(photo) {
-    if (!confirm('Delete this photo?')) return;
+    if (!confirm(tr('Delete this photo?'))) return;
     setPhotos((list) => list.filter((p) => p.id !== photo.id));
     const result = await deleteTaskPhoto(photo.id);
     if (result?.error) setMessage(result.error);
@@ -159,7 +161,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
       <div className="card task-top">
         <div className="task-progress">
           <div className="task-progress-text">
-            <strong>{doneSlots} of {totalSlots}</strong> tasks done today · {percent}%
+            <strong>{tr('{done} of {total}', { done: doneSlots, total: totalSlots })}</strong> {tr('tasks done today')} · {percent}%
           </div>
           <div className="task-progress-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${percent}%` }} />
@@ -169,7 +171,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
       {message && <p className="notice">{message}</p>}
       {staffNames.length === 0 && items.some((t) => t.requireName) && (
         <p className="notice">
-          To mark a task done, staff choose their name. Add the staff names in <a href="/settings">Settings</a> first.
+          {tr('To mark a task done, staff choose their name. Add the staff names in Settings first.')} <a href="/settings">{tr('Settings')}</a>
         </p>
       )}
 
@@ -186,8 +188,8 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
               <div key={t.id} className="task-row">
                 <div className="task-title" style={{ flex: '1 1 260px' }}>
                   {t.title}
-                  {t.times > 1 && <span className="hint"> · {t.times} times</span>}
-                  {t.requirePhoto && <span className="badge replied" style={{ marginLeft: 8 }}>Photo required</span>}
+                  {t.times > 1 && <span className="hint"> · {tr('{n} times', { n: t.times })}</span>}
+                  {t.requirePhoto && <span className="badge replied" style={{ marginLeft: 8 }}>{tr('Photo required')}</span>}
                   {t.description && (
                     <div className="hint" style={{ whiteSpace: 'pre-line', fontWeight: 400, marginTop: 2 }}>{t.description}</div>
                   )}
@@ -204,7 +206,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                         prefix={t.times > 1 ? `#${slot} ` : ''}
                         done={c ? { by: c.done_by, time: timeOf(c.done_at) } : null}
                         disabled={!c && (needsPhoto || busyKey === `${t.id}:${slot}`)}
-                        title={needsPhoto ? 'Attach at least 1 photo first' : undefined}
+                        title={needsPhoto ? tr('Attach at least 1 photo first') : undefined}
                         onPick={(name) => mark(t, slot, name)}
                         onUndo={() => undo(t, slot)}
                       />
@@ -215,16 +217,16 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                 <div className="photo-section">
                   <div className="photo-bar">
                     <label className={`button ${full || uploading ? 'is-disabled' : ''}`}>
-                      {uploading ? 'Uploading...' : '+ Attach photo'}
+                      {uploading ? tr('Uploading...') : tr('+ Attach photo')}
                       <input type="file" accept="image/*" multiple hidden disabled={full || uploading} onChange={(e) => attach(t, e)} />
                     </label>
-                    <span className="hint">{list.length} of {MAX_PHOTOS} photos</span>
+                    <span className="hint">{tr('{n} of {max} photos', { n: list.length, max: MAX_PHOTOS })}</span>
                     {needsPhoto && (
-                      <span style={{ color: '#9a6700', fontSize: 13 }}>Attach at least 1 photo to mark this task done.</span>
+                      <span style={{ color: '#9a6700', fontSize: 13 }}>{tr('Attach at least 1 photo to mark this task done.')}</span>
                     )}
                     {list.length > 0 && (
                       <button type="button" className="link-button" onClick={() => toggleHidden(t.id)}>
-                        {hidden ? 'Show photos' : 'Hide photos'}
+                        {hidden ? tr('Show photos') : tr('Hide photos')}
                       </button>
                     )}
                   </div>
@@ -237,10 +239,10 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
                             alt=""
                             loading="lazy"
                             referrerPolicy="no-referrer"
-                            title="Click to zoom in"
+                            title={tr('Click to zoom in')}
                             onClick={() => setViewer({ templateId: t.id, index })}
                           />
-                          <button type="button" className="photo-del" onClick={() => removePhoto(p)} title="Delete this photo" aria-label="Delete this photo">✕</button>
+                          <button type="button" className="photo-del" onClick={() => removePhoto(p)} title={tr('Delete this photo')} aria-label={tr('Delete this photo')}>✕</button>
                         </div>
                       ))}
                     </div>
@@ -251,7 +253,7 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
           })}
         </div>
       ))}
-      <p className="hint">The list updates by itself every {REFRESH_SECONDS} seconds. A new day starts at midnight (Vietnam time).</p>
+      <p className="hint">{tr('The list updates by itself every {n} seconds. A new day starts at midnight (Vietnam time).', { n: REFRESH_SECONDS })}</p>
 
       <Lightbox images={viewerImages} index={viewer ? viewer.index : null} onClose={closeViewer} onChange={changeViewer} />
     </>

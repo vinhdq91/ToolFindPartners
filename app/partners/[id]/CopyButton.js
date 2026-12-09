@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { useT } from '../../LangProvider';
 
-export default function CopyButton({ text, label = 'Copy' }) {
+export default function CopyButton({ text, label }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   async function copy() {
     try {
@@ -11,13 +13,13 @@ export default function CopyButton({ text, label = 'Copy' }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      alert('Could not copy. Please select the text and copy it by hand.');
+      alert(t('Could not copy. Please select the text and copy it by hand.'));
     }
   }
 
   return (
     <button type="button" onClick={copy} disabled={!text}>
-      {copied ? 'Copied!' : label}
+      {copied ? t('Copied!') : label ?? t('Copy')}
     </button>
   );
 }

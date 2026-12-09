@@ -1,40 +1,54 @@
 // The settings fields shared by the "new page" form and the "edit page" form.
-import { COLORS, FONTS, LANGUAGES, PAGE_STATUSES } from '../../lib/landing';
+import { COLORS, FONTS, LANGUAGES, PAGE_STATUSES, LANG_NAMES, otherLang } from '../../lib/landing';
+import { getT } from '../../lib/i18n-server';
 
-export default function SettingsFields({ page = {}, partners = [], showStatus = false, showLanguage = true }) {
+export default async function SettingsFields({ page = {}, partners = [], showStatus = false, showLanguage = true }) {
+  const t = await getT();
   const theme = page.theme ?? {};
   return (
     <>
       <div className="field">
-        <label>Page name *</label>
-        <input name="title" required defaultValue={page.title ?? ''} placeholder="e.g. Workshop introduction" />
+        <label>{t('Page name *')}</label>
+        <input name="title" required defaultValue={page.title ?? ''} placeholder={t('e.g. Workshop introduction')} />
       </div>
       <div className="field">
-        <label>Link name (letters, numbers and - only)</label>
-        <input name="slug" defaultValue={page.slug ?? ''} placeholder="Leave empty to make it from the page name" />
-        <p className="hint">The page address will be /p/{page.slug || 'link-name'}</p>
+        <label>{t('Link name (letters, numbers and - only)')}</label>
+        <input name="slug" defaultValue={page.slug ?? ''} placeholder={t('Leave empty to make it from the page name')} />
+        <p className="hint">{t('The page address will be')} /p/{page.slug || 'link-name'}</p>
       </div>
 
       <div className="grid2">
         {showLanguage && (
           <div className="field">
-            <label>Language</label>
-            <select name="language" defaultValue={page.language ?? 'en'}>
-              {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+            <label>{t('Language')}</label>
+            <select name="language" defaultValue={page.language ?? 'vi'}>
+              {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
             </select>
           </div>
         )}
         <div className="field">
-          <label>Made for one partner? (optional)</label>
+          <label>{t('Made for one partner? (optional)')}</label>
           <select name="partner_id" defaultValue={page.partner_id ?? ''}>
-            <option value="">No, a general page</option>
+            <option value="">{t('No, a general page')}</option>
             {partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
       </div>
 
+      <label className="field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input type="checkbox" name="two_languages" defaultChecked={Boolean(theme.alt_lang)} style={{ width: 18, height: 18, marginTop: 2 }} />
+        <span>
+          {t('Two languages: Tiếng Việt and English. Visitors can switch with a VI / EN button.')}
+          {!showLanguage && (
+            <span className="hint" style={{ display: 'block' }}>
+              {t('Main language: {main}. Write the {other} texts in the "{other}" tab of the editor. Empty boxes show the main text.', { main: LANG_NAMES[page.language] ?? page.language, other: LANG_NAMES[otherLang(page.language)] })}
+            </span>
+          )}
+        </span>
+      </label>
+
       <div className="field">
-        <label>Main color</label>
+        <label>{t('Main color')}</label>
         <div className="color-choices">
           {COLORS.map((c, i) => (
             <label key={c.value} className="color-choice">
@@ -45,7 +59,7 @@ export default function SettingsFields({ page = {}, partners = [], showStatus = 
                 defaultChecked={theme.color ? theme.color === c.value : i === 0}
               />
               <span className="swatch" style={{ background: c.value }} />
-              {c.label}
+              {t(c.label)}
             </label>
           ))}
         </div>
@@ -53,16 +67,16 @@ export default function SettingsFields({ page = {}, partners = [], showStatus = 
 
       <div className="grid2">
         <div className="field">
-          <label>Font style</label>
+          <label>{t('Font style')}</label>
           <select name="font" defaultValue={theme.font ?? 'modern'}>
-            {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+            {FONTS.map((f) => <option key={f.value} value={f.value}>{t(f.label)}</option>)}
           </select>
         </div>
         {showStatus && (
           <div className="field">
-            <label>Status</label>
+            <label>{t('Status')}</label>
             <select name="status" defaultValue={page.status ?? 'draft'}>
-              {PAGE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              {PAGE_STATUSES.map((s) => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
             </select>
           </div>
         )}

@@ -20,6 +20,8 @@ import SuccessInput from '../SuccessInput';
 import CampaignTasks from '../CampaignTasks';
 import DeleteButton from '../../landing/DeleteButton';
 import LinkButtons from '../../landing/LinkButtons';
+import { getLang } from '../../../lib/i18n-server';
+import { makeT } from '../../../lib/i18n';
 
 const ERRORS = {
   title: 'Please enter a title.',
@@ -28,6 +30,8 @@ const ERRORS = {
 
 export default async function EditCampaignPage({ params, searchParams }) {
   await connection();
+  const lang = await getLang();
+  const t = makeT(lang);
   const { id } = await params;
   const { created, saved, reviewed, ended, error: formError } = await searchParams;
   const supabase = db();
@@ -37,7 +41,7 @@ export default async function EditCampaignPage({ params, searchParams }) {
     .select('*, campaign_landing_pages(landing_pages(id, title, slug, status))')
     .eq('id', Number(id))
     .maybeSingle();
-  if (error) return <p className="notice">Database error: {error.message}</p>;
+  if (error) return <p className="notice">{t('Database error:')} {error.message}</p>;
   if (!campaign) notFound();
 
   const { data: allPages } = await supabase.from('landing_pages').select('id, title, status').order('title');
@@ -51,69 +55,69 @@ export default async function EditCampaignPage({ params, searchParams }) {
   const settings = await getSettings().catch(() => ({ staffNames: [] }));
   const today = vnDay();
   const pages = (campaign.campaign_landing_pages ?? []).map((x) => x.landing_pages).filter(Boolean);
-  const warning = dateWarning(campaign, today);
-  const left = daysLeftText(campaign, today);
+  const warning = dateWarning(campaign, today, lang);
+  const left = daysLeftText(campaign, today, lang);
   const over = isOver(campaign, today);
   const rated = campaign.success_percent !== null && campaign.success_percent !== undefined;
 
   return (
     <>
-      <p><Link href="/campaigns">← Back to campaigns</Link></p>
+      <p><Link href="/campaigns">{t('← Back to campaigns')}</Link></p>
       <div className="page-head">
         <div>
           <h1>{campaign.title}</h1>
           <p className="hint" style={{ margin: 0 }}>
-            {CAMPAIGN_KINDS[campaign.kind] ?? campaign.kind} · {durationText(campaign.start_date, campaign.end_date)}
+            {CAMPAIGN_KINDS[campaign.kind] ? t(CAMPAIGN_KINDS[campaign.kind]) : campaign.kind} · {durationText(campaign.start_date, campaign.end_date, lang)}
             {left && ` · ${left}`} ·{' '}
             <span className={`badge ${STATUS_BADGE[campaign.status] ?? ''}`}>
-              {CAMPAIGN_STATUSES[campaign.status] ?? campaign.status}
+              {CAMPAIGN_STATUSES[campaign.status] ? t(CAMPAIGN_STATUSES[campaign.status]) : campaign.status}
             </span>
-            {rated && ` · Success ${campaign.success_percent}%`}
+            {rated && ` · ${t('Success')} ${campaign.success_percent}%`}
           </p>
         </div>
         <form action={deleteCampaign}>
           <input type="hidden" name="id" value={campaign.id} />
-          <DeleteButton question={`Delete "${campaign.title}"? This cannot be undone. The landing pages are not deleted.`} />
+          <DeleteButton question={t('Delete "{title}"? This cannot be undone. The landing pages are not deleted.', { title: campaign.title })} />
         </form>
       </div>
 
-      {created && <p className="notice ok">Campaign created.</p>}
-      {saved && <p className="notice ok">Campaign saved.</p>}
-      {ended && <p className="notice ok">Campaign ended. You can write the review below.</p>}
-      {reviewed && <p className="notice ok">Review saved.</p>}
-      {formError && <p className="notice">{ERRORS[formError] ?? 'Something went wrong.'}</p>}
+      {created && <p className="notice ok">{t('Campaign created.')}</p>}
+      {saved && <p className="notice ok">{t('Campaign saved.')}</p>}
+      {ended && <p className="notice ok">{t('Campaign ended. You can write the review below.')}</p>}
+      {reviewed && <p className="notice ok">{t('Review saved.')}</p>}
+      {formError && <p className="notice">{t(ERRORS[formError] ?? 'Something went wrong.')}</p>}
       {warning && <p className="notice">{warning}</p>}
 
       <div className="grid2">
         <form action={updateCampaign} className="card">
           <input type="hidden" name="id" value={campaign.id} />
           <CampaignFields campaign={campaign} pages={allPages ?? []} selectedIds={pages.map((p) => p.id)} />
-          <button type="submit" className="primary">Save campaign</button>
+          <button type="submit" className="primary">{t('Save campaign')}</button>
         </form>
 
         <div className="card">
-          <h2>Landing pages ({pages.length})</h2>
+          <h2>{t('Landing pages ({n})', { n: pages.length })}</h2>
           {pages.length === 0 ? (
             <>
-              <p className="muted">No landing pages in this campaign.</p>
-              <p className="hint">Tick some in the form on the left, or make a new one in the Landing pages tab.</p>
+              <p className="muted">{t('No landing pages in this campaign.')}</p>
+              <p className="hint">{t('Tick some in the form on the left, or make a new one in the Landing pages tab.')}</p>
             </>
           ) : (
             pages.map((p) => (
               <div key={p.id} style={{ padding: '10px 0', borderTop: '1px solid #eef0f3' }}>
                 <strong>{p.title}</strong>
                 <p className="hint" style={{ margin: '2px 0 8px' }}>
-                  /p/{p.slug} · {p.status === 'published' ? 'Published' : 'Draft: partners cannot open it yet'}
+                  /p/{p.slug} · {p.status === 'published' ? t('Published') : t('Draft: partners cannot open it yet')}
                 </p>
                 <div className="actions">
-                  <Link href={`/landing/${p.id}`} className="button">Edit page</Link>
+                  <Link href={`/landing/${p.id}`} className="button">{t('Edit page')}</Link>
                   <LinkButtons slug={p.slug} status={p.status} />
                 </div>
               </div>
             ))
           )}
           <div style={{ marginTop: 12 }}>
-            <Link href="/landing/new" className="button">+ New landing page</Link>
+            <Link href="/landing/new" className="button">{t('+ New landing page')}</Link>
           </div>
         </div>
       </div>
@@ -124,41 +128,41 @@ export default async function EditCampaignPage({ params, searchParams }) {
         {over ? (
           <form action={saveReview} className="card">
             <input type="hidden" name="id" value={campaign.id} />
-            <h2>Review</h2>
+            <h2>{t('Review')}</h2>
             <p className="hint">
-              The campaign is over. Write what happened and what you learned, so the next campaign is better.
+              {t('The campaign is over. Write what happened and what you learned, so the next campaign is better.')}
             </p>
 
             <div className="field">
-              <label>Results: what happened? (orders, replies, new partners, visits...)</label>
+              <label>{t('Results: what happened? (orders, replies, new partners, visits...)')}</label>
               <textarea name="result_text" rows={5} defaultValue={campaign.result_text ?? ''} />
             </div>
             <div className="field">
-              <label>Lessons: what worked, what did not, and what to do next time</label>
+              <label>{t('Lessons: what worked, what did not, and what to do next time')}</label>
               <textarea name="lessons" rows={5} defaultValue={campaign.lessons ?? ''} />
             </div>
 
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 13, color: '#59636e', marginBottom: 6 }}>
-                How successful was it? 0% = failed, 100% = reached the goal completely.
+                {t('How successful was it? 0% = failed, 100% = reached the goal completely.')}
               </div>
               <SuccessInput defaultValue={campaign.success_percent} />
             </div>
 
             <div className="actions">
-              <button type="submit" className="primary">Save review</button>
-              {campaign.reviewed_at && <span className="hint">Last saved {formatDate(campaign.reviewed_at)}</span>}
+              <button type="submit" className="primary">{t('Save review')}</button>
+              {campaign.reviewed_at && <span className="hint">{t('Last saved {day}', { day: formatDate(campaign.reviewed_at, lang) })}</span>}
             </div>
           </form>
         ) : (
           <div className="card">
-            <h2>Review</h2>
+            <h2>{t('Review')}</h2>
             <p className="muted">
-              The review opens when the campaign ends: when the status is Ended, or after the end date.
+              {t('The review opens when the campaign ends: when the status is Ended, or after the end date.')}
             </p>
             <form action={endCampaign}>
               <input type="hidden" name="id" value={campaign.id} />
-              <button type="submit">Mark as ended now</button>
+              <button type="submit">{t('Mark as ended now')}</button>
             </form>
           </div>
         )}

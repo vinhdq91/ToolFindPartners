@@ -4,6 +4,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { db } from '../../lib/supabase';
+import { getT } from '../../lib/i18n-server';
 
 function refresh(campaignId) {
   revalidatePath('/campaigns');
@@ -63,7 +64,7 @@ export async function setCampaignTaskDone(id, campaignId, done, name = null) {
   if (done) {
     const { data: task, error: readError } = await supabase.from('campaign_tasks').select('*').eq('id', Number(id)).maybeSingle();
     if (readError) return { error: readError.message };
-    if (task?.require_name && !doneBy) return { error: 'Please choose your name.' };
+    if (task?.require_name && !doneBy) return { error: (await getT())('Please choose your name.') };
   }
 
   const { error } = await supabase

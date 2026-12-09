@@ -2,29 +2,31 @@
 // A campaign can include many landing pages: tick the ones you want.
 import Link from 'next/link';
 import { CAMPAIGN_KINDS, CAMPAIGN_STATUSES } from '../../lib/campaigns';
+import { getT } from '../../lib/i18n-server';
 
-export default function CampaignFields({ campaign = {}, pages = [], selectedIds = [] }) {
+export default async function CampaignFields({ campaign = {}, pages = [], selectedIds = [] }) {
+  const t = await getT();
   return (
     <>
       <div className="field">
-        <label>Title *</label>
-        <input name="title" required defaultValue={campaign.title ?? ''} placeholder="e.g. Christmas sale, 20% off" />
+        <label>{t('Title *')}</label>
+        <input name="title" required defaultValue={campaign.title ?? ''} placeholder={t('e.g. Christmas sale, 20% off')} />
       </div>
 
       <div className="grid2">
         <div className="field">
-          <label>Type</label>
+          <label>{t('Type')}</label>
           <select name="kind" defaultValue={campaign.kind ?? 'sale'}>
             {Object.entries(CAMPAIGN_KINDS).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+              <option key={value} value={value}>{t(label)}</option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label>Status</label>
+          <label>{t('Status')}</label>
           <select name="status" defaultValue={campaign.status ?? 'draft'}>
             {Object.entries(CAMPAIGN_STATUSES).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+              <option key={value} value={value}>{t(label)}</option>
             ))}
           </select>
         </div>
@@ -32,30 +34,30 @@ export default function CampaignFields({ campaign = {}, pages = [], selectedIds 
 
       <div className="grid2">
         <div className="field">
-          <label>Start date</label>
+          <label>{t('Start date')}</label>
           <input name="start_date" type="date" defaultValue={campaign.start_date ?? ''} />
         </div>
         <div className="field">
-          <label>End date</label>
+          <label>{t('End date')}</label>
           <input name="end_date" type="date" defaultValue={campaign.end_date ?? ''} />
         </div>
       </div>
 
       <div className="field">
-        <label>Content</label>
+        <label>{t('Content')}</label>
         <textarea
           name="content"
           rows={8}
           defaultValue={campaign.content ?? ''}
-          placeholder="What is this campaign? The offer, the rules, and the message for partners and guests."
+          placeholder={t('What is this campaign? The offer, the rules, and the message for partners and guests.')}
         />
       </div>
 
       {/* Not inside "field", so the check boxes keep their normal size */}
       <div style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 13, color: '#59636e', marginBottom: 4 }}>Landing pages (optional, tick as many as you want)</div>
+        <div style={{ fontSize: 13, color: '#59636e', marginBottom: 4 }}>{t('Landing pages (optional, tick as many as you want)')}</div>
         {pages.length === 0 ? (
-          <p className="hint">You have no landing pages yet.</p>
+          <p className="hint">{t('You have no landing pages yet.')}</p>
         ) : (
           <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid #cdd3da', borderRadius: 6, padding: '6px 12px', background: '#fff' }}>
             {pages.map((p) => (
@@ -69,15 +71,15 @@ export default function CampaignFields({ campaign = {}, pages = [], selectedIds 
                 />
                 <span>
                   {p.title}
-                  {p.status === 'published' ? '' : <span className="hint"> (Draft)</span>}
+                  {p.status === 'published' ? '' : <span className="hint"> ({t('Draft')})</span>}
                 </span>
               </label>
             ))}
           </div>
         )}
         <p className="hint">
-          Landing pages are made in the Landing pages tab. A Draft page cannot be opened by partners until you publish it.{' '}
-          <Link href="/landing/new">Create a new landing page</Link>
+          {t('Landing pages are made in the Landing pages tab. A Draft page cannot be opened by partners until you publish it.')}{' '}
+          <Link href="/landing/new">{t('Create a new landing page')}</Link>
         </p>
       </div>
     </>

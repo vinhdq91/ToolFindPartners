@@ -6,6 +6,7 @@ import HeroSlides from './landing/HeroSlides';
 import GalleryGrid from './landing/GalleryGrid';
 import SignupForm from './landing/SignupForm';
 import { headFont, bodyFont } from './landing/fonts';
+import { LangProvider } from '../app/LangProvider';
 
 const FONT_STACKS = {
   modern: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -374,7 +375,9 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
   const target = shown.some((b) => b.type === 'signup') ? '#signup' : '#contact';
   const firstGallery = shown.find((b) => b.type === 'gallery')?.id;
 
+  // LangProvider: the photo viewer and other small parts use the page's language, not the staff language
   return (
+    <LangProvider lang={language === 'vi' ? 'vi' : 'en'}>
     <div className={`lp ${playful ? `lp-playful ${headFont.variable} ${bodyFont.variable}` : ''}`} style={style} lang={language}>
       {partnerName && (
         <div className="lp-for">
@@ -401,5 +404,6 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
           }
         })}
     </div>
+    </LangProvider>
   );
 }

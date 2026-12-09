@@ -8,6 +8,8 @@ import { vnDay } from '../../lib/tasks';
 import { fetchAll } from '../../lib/task-plan';
 import { addPost } from './actions';
 import PostItem from './PostItem';
+import { getLang } from '../../lib/i18n-server';
+import { makeT, dateLocale } from '../../lib/i18n';
 
 const MAX_TEXT = 3000; // the same limit is in actions.js and in the database
 
@@ -31,17 +33,19 @@ const TABS = {
 };
 
 // "December 2026" from "2026-12"
-function monthLabel(month) {
-  return new Date(month + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function monthLabel(month, lang) {
+  return new Date(month + '-15T12:00:00Z').toLocaleDateString(dateLocale(lang), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 // "Tue 8 Dec" (only the day, no time, so feedback is harder to trace back to a person)
-function dayLabel(iso) {
-  return new Date(vnDay(iso) + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+function dayLabel(iso, lang) {
+  return new Date(vnDay(iso) + 'T12:00:00Z').toLocaleDateString(dateLocale(lang), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 export default async function IdeasPage({ searchParams }) {
   await connection();
+  const lang = await getLang();
+  const tr = makeT(lang);
   const { tab: tabParam, sent, error: formError } = await searchParams;
   const tabKey = tabParam === 'feedback' ? 'feedback' : 'ideas';
   const tab = TABS[tabKey];
@@ -66,48 +70,48 @@ export default async function IdeasPage({ searchParams }) {
 
   return (
     <>
-      <h1>Ideas &amp; Feedback</h1>
+      <h1>{tr('Ideas & Feedback')}</h1>
 
       <div className="ideas-tabs">
         {Object.entries(TABS).map(([key, t]) => (
           <Link key={key} href={`/ideas?tab=${key}`} className={`ideas-tab${key === tabKey ? ' is-active' : ''}`}>
-            {t.label}
+            {tr(t.label)}
           </Link>
         ))}
       </div>
 
       <div className="card">
-        <p className="hint" style={{ marginTop: 0 }}>{tab.intro}</p>
-        {sent && <p className="notice ok">Thank you! It was sent.</p>}
-        {formError === 'empty' && <p className="notice">Please write something first.</p>}
-        {formError === 'db' && <p className="notice">It could not be saved. Please try again.</p>}
+        <p className="hint" style={{ marginTop: 0 }}>{tr(tab.intro)}</p>
+        {sent && <p className="notice ok">{tr('Thank you! It was sent.')}</p>}
+        {formError === 'empty' && <p className="notice">{tr('Please write something first.')}</p>}
+        {formError === 'db' && <p className="notice">{tr('It could not be saved. Please try again.')}</p>}
 
         <form action={addPost}>
           <input type="hidden" name="kind" value={tab.kind} />
           <div className="field">
-            <textarea name="body" rows={4} required maxLength={MAX_TEXT} placeholder={tab.placeholder} />
+            <textarea name="body" rows={4} required maxLength={MAX_TEXT} placeholder={tr(tab.placeholder)} />
           </div>
           <div className="actions">
             {tabKey === 'ideas' && (
-              <select name="author" defaultValue="" aria-label="Your name">
-                <option value="">Anonymous (no name)</option>
+              <select name="author" defaultValue="" aria-label={tr('Your name')}>
+                <option value="">{tr('Anonymous (no name)')}</option>
                 {staffNames.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             )}
-            <button type="submit" className="primary">{tab.button}</button>
-            {tabKey === 'feedback' && <span className="hint">🔒 Anonymous: your name is not saved.</span>}
+            <button type="submit" className="primary">{tr(tab.button)}</button>
+            {tabKey === 'feedback' && <span className="hint">{tr('🔒 Anonymous: your name is not saved.')}</span>}
           </div>
         </form>
       </div>
 
-      {loadError && <p className="notice">Database error: {loadError}</p>}
-      {!loadError && posts.length === 0 && <p className="hint">{tab.empty}</p>}
+      {loadError && <p className="notice">{tr('Database error:')} {loadError}</p>}
+      {!loadError && posts.length === 0 && <p className="hint">{tr(tab.empty)}</p>}
 
       {[...months.entries()].map(([month, list]) => (
         <div key={month} className="card">
-          <h2 className="ideas-month">{monthLabel(month)} <span className="hint">· {list.length}</span></h2>
+          <h2 className="ideas-month">{monthLabel(month, lang)} <span className="hint">· {list.length}</span></h2>
           {list.map((p) => (
-            <PostItem key={p.id} post={p} isIdea={tabKey === 'ideas'} staffNames={staffNames} day={dayLabel(p.created_at)} />
+            <PostItem key={p.id} post={p} isIdea={tabKey === 'ideas'} staffNames={staffNames} day={dayLabel(p.created_at, lang)} />
           ))}
         </div>
       ))}

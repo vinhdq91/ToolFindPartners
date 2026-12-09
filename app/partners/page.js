@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { db } from '../../lib/supabase';
 import { TYPES, STATUSES, STATUS_LABELS } from '../../lib/constants';
 import { fetchMissingImages } from '../image-actions';
+import { getT } from '../../lib/i18n-server';
 
 export const dynamic = 'force-dynamic'; // always show fresh data
 
@@ -15,10 +16,11 @@ function scoreClass(score) {
 export default async function PartnersPage({ searchParams }) {
   const { status = 'all', type = 'all', q = '', images } = await searchParams;
   const supabase = db();
+  const tr = await getT();
 
   // Numbers for each status
   const { data: allStatuses, error: countError } = await supabase.from('partners').select('status');
-  if (countError) return <p className="notice">Database error: {countError.message}</p>;
+  if (countError) return <p className="notice">{tr('Database error:')} {countError.message}</p>;
   const counts = { all: allStatuses.length };
   for (const s of STATUSES) counts[s] = allStatuses.filter((r) => r.status === s).length;
 
@@ -33,7 +35,7 @@ export default async function PartnersPage({ searchParams }) {
   if (type !== 'all') query = query.eq('type', type);
   if (q) query = query.ilike('name', `%${q}%`);
   const { data: partners, error } = await query;
-  if (error) return <p className="notice">Database error: {error.message}</p>;
+  if (error) return <p className="notice">{tr('Database error:')} {error.message}</p>;
 
   const link = (s) => {
     const params = new URLSearchParams();
@@ -47,15 +49,14 @@ export default async function PartnersPage({ searchParams }) {
   return (
     <>
       <div className="page-head">
-        <h1>Partners</h1>
+        <h1>{tr('Partners')}</h1>
         <form action={fetchMissingImages}>
-          <button type="submit">Get missing images from websites</button>
+          <button type="submit">{tr('Get missing images from websites')}</button>
         </form>
       </div>
       {images && (
         <p className="notice ok">
-          Images found for {images.split('-')[0]} of {images.split('-')[1]} partners that had no images.
-          Partners without a website need photos uploaded on their page.
+          {tr('Images found for {found} of {total} partners that had no images. Partners without a website need photos uploaded on their page.', { found: images.split('-')[0], total: images.split('-')[1] })}
         </p>
       )}
 
@@ -63,35 +64,35 @@ export default async function PartnersPage({ searchParams }) {
         {['all', ...STATUSES].map((s) => (
           <Link key={s} href={link(s)} className={`stat ${status === s ? 'active' : ''}`}>
             <div className="num">{counts[s]}</div>
-            <div className="label">{s === 'all' ? 'All partners' : STATUS_LABELS[s]}</div>
+            <div className="label">{s === 'all' ? tr('All partners') : tr(STATUS_LABELS[s])}</div>
           </Link>
         ))}
       </div>
 
       <form className="filters" method="get">
         {status !== 'all' && <input type="hidden" name="status" value={status} />}
-        <input name="q" placeholder="Search name..." defaultValue={q} />
+        <input name="q" placeholder={tr('Search name...')} defaultValue={q} />
         <select name="type" defaultValue={type}>
-          <option value="all">All types</option>
+          <option value="all">{tr('All types')}</option>
           {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <button type="submit">Filter</button>
-        {(q || type !== 'all') && <Link href={status === 'all' ? '/partners' : `/partners?status=${status}`}>Clear</Link>}
+        <button type="submit">{tr('Filter')}</button>
+        {(q || type !== 'all') && <Link href={status === 'all' ? '/partners' : `/partners?status=${status}`}>{tr('Clear')}</Link>}
       </form>
 
       {partners.length === 0 ? (
-        <div className="card">No partners here yet.</div>
+        <div className="card">{tr('No partners here yet.')}</div>
       ) : (
         <table>
           <thead>
             <tr>
-              <th>Image</th>
-              <th>Score</th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Contact</th>
-              <th>Draft</th>
-              <th>Status</th>
+              <th>{tr('Image')}</th>
+              <th>{tr('Score')}</th>
+              <th>{tr('Name')}</th>
+              <th>{tr('Type')}</th>
+              <th>{tr('Contact')}</th>
+              <th>{tr('Draft')}</th>
+              <th>{tr('Status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -102,7 +103,7 @@ export default async function PartnersPage({ searchParams }) {
                     {p.image_urls?.[0] ? (
                       <img src={p.image_urls[0]} alt="" referrerPolicy="no-referrer" loading="lazy" />
                     ) : (
-                      <span>No image</span>
+                      <span>{tr('No image')}</span>
                     )}
                   </Link>
                 </td>
@@ -114,8 +115,8 @@ export default async function PartnersPage({ searchParams }) {
                   {p.facebook_url && <div><a href={p.facebook_url} target="_blank" rel="noreferrer">Facebook</a></div>}
                   {!p.email && !p.facebook_url && (p.phone ?? <span className="muted">-</span>)}
                 </td>
-                <td>{p.email_subject ? 'Ready' : <span className="muted">Not yet</span>}</td>
-                <td><span className={`badge ${p.status}`}>{STATUS_LABELS[p.status] ?? p.status}</span></td>
+                <td>{p.email_subject ? tr('Ready') : <span className="muted">{tr('No draft yet')}</span>}</td>
+                <td><span className={`badge ${p.status}`}>{STATUS_LABELS[p.status] ? tr(STATUS_LABELS[p.status]) : p.status}</span></td>
               </tr>
             ))}
           </tbody>

@@ -1,17 +1,22 @@
 import './globals.css';
 import './landing.css';
 import Shell from './Shell';
+import { LangProvider } from './LangProvider';
+import { getLang } from '../lib/i18n-server';
 
 export const metadata = {
   title: 'Partner Outreach',
   robots: { index: false, follow: false }, // keep this tool and its pages out of Google
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const lang = await getLang();
   return (
-    <html lang="en">
+    <html lang={lang}>
       <body>
-        <Shell>{children}</Shell>
+        <LangProvider lang={lang}>
+          <Shell>{children}</Shell>
+        </LangProvider>
       </body>
     </html>
   );

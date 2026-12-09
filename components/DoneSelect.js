@@ -1,5 +1,9 @@
 'use client';
 
+'use client';
+
+import { useT } from '../app/LangProvider';
+
 // The "Mark done" control for one task box.
 // - needName = true ("Require staff name" ticked): a list of staff names. Choose your name and the task is
 //   marked done at once. When done, the box shows "✓ Name · time"; choose "Undo" to un-mark it.
@@ -17,7 +21,8 @@ export default function DoneSelect({
   onPick,
   onUndo,
 }) {
-  const shown = done ? `✓ ${done.by || 'Done'}${done.time ? ` · ${done.time}` : ''}` : '';
+  const t = useT();
+  const shown = done ? `✓ ${done.by || t('Done')}${done.time ? ` · ${done.time}` : ''}` : '';
 
   if (!needName) {
     return (
@@ -25,11 +30,11 @@ export default function DoneSelect({
         type="button"
         className={`task-slot${done ? ' is-done' : ''}`}
         disabled={disabled}
-        title={done ? 'Done. Click to undo.' : title}
+        title={done ? t('Done. Click to undo.') : title}
         style={disabled && !done ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
         onClick={() => (done ? onUndo() : onPick(null))}
       >
-        {prefix}{done ? shown : 'Mark done'}
+        {prefix}{done ? shown : t('Mark done')}
       </button>
     );
   }
@@ -40,14 +45,14 @@ export default function DoneSelect({
         className="task-slot is-done"
         value="done"
         disabled={disabled}
-        title="Done. Choose Undo to un-mark it."
+        title={t('Done. Choose Undo to un-mark it.')}
         style={{ cursor: 'pointer' }}
         onChange={(e) => {
           if (e.target.value === 'undo') onUndo();
         }}
       >
         <option value="done">{prefix}{shown}</option>
-        <option value="undo">↩ Undo (not done)</option>
+        <option value="undo">{t('↩ Undo (not done)')}</option>
       </select>
     );
   }
@@ -58,14 +63,14 @@ export default function DoneSelect({
       className="task-slot"
       value=""
       disabled={disabled || noNames}
-      title={noNames ? 'Add staff names in Settings first' : title}
+      title={noNames ? t('Add staff names in Settings first') : title}
       style={disabled || noNames ? { opacity: 0.5, cursor: 'not-allowed' } : { cursor: 'pointer' }}
       onChange={(e) => {
         if (e.target.value) onPick(e.target.value);
       }}
     >
       <option value="" disabled>
-        {noNames ? 'No staff names yet' : `${prefix}Mark done: who are you?`}
+        {noNames ? t('No staff names yet') : `${prefix}${t('Mark done: who are you?')}`}
       </option>
       {names.map((n) => (
         <option key={n} value={n}>{n}</option>

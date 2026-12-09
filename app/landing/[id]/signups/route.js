@@ -4,6 +4,7 @@
 import { db } from '../../../../lib/supabase';
 import { fetchAll } from '../../../../lib/task-plan';
 import { vnDay, vnTime } from '../../../../lib/tasks';
+import { getT } from '../../../../lib/i18n-server';
 
 const cell = (value) => {
   const text = String(value ?? '');
@@ -14,6 +15,7 @@ export async function GET(request, { params }) {
   const { id } = await params;
   const pageId = Number(id);
   const supabase = db();
+  const t = await getT();
   const { data: page } = await supabase.from('landing_pages').select('slug').eq('id', pageId).maybeSingle();
   if (!page) return new Response('Not found', { status: 404 });
 
@@ -21,7 +23,7 @@ export async function GET(request, { params }) {
     supabase.from('landing_signups').select('*').eq('page_id', pageId).order('created_at', { ascending: false }).order('id')
   );
   const lines = [
-    ['Date', 'Time', 'Event', 'Name', 'Phone', 'Email', 'People', 'Note'],
+    ['Date', 'Time', 'Event', 'Name', 'Phone', 'Email', 'People', 'Note'].map((h) => t(h)),
     ...rows.map((r) => [vnDay(r.created_at), vnTime(r.created_at), r.event, r.name, r.phone, r.email, r.people, r.note]),
   ].map((line) => line.map(cell).join(','));
 
