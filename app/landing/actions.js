@@ -148,3 +148,11 @@ export async function deleteLandingPage(formData) {
   revalidatePath('/landing');
   redirect('/landing?deleted=1');
 }
+// Delete one sign-up (from the Sign-ups list of a landing page)
+export async function deleteSignup(formData) {
+  const id = Number(formData.get('id'));
+  const pageId = Number(formData.get('page_id'));
+  const { error } = await db().from('landing_signups').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/landing/${pageId}`);
+}

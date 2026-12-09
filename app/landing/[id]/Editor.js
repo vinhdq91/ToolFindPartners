@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import LandingRender from '../../../components/LandingRender';
-import { BLOCK_LABELS, BLOCK_FIELDS } from '../../../lib/landing';
+import { BLOCK_LABELS, BLOCK_FIELDS, ADDABLE_BLOCKS, newBlock } from '../../../lib/landing';
 import { saveLandingBlocks, uploadLandingImage } from '../actions';
 import { compressImage, tooBig } from '../../../lib/compress';
 
@@ -24,6 +24,26 @@ function AreaField({ label, value, onChange, rows = 3 }) {
     <div className="field">
       <label>{label}</label>
       <textarea rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function CheckField({ label, value, onChange }) {
+  return (
+    <label className="ed-check">
+      <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+function ChoiceField({ label, value, options, onChange }) {
+  return (
+    <div className="field">
+      <label>{label}</label>
+      <select value={value ?? options[0]?.value ?? ''} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
     </div>
   );
 }
@@ -125,7 +145,7 @@ function ImagesField({ label, value, onChange, pageId }) {
   );
 }
 
-function ListField({ field, value, onChange }) {
+function ListField({ field, value, onChange, pageId }) {
   const items = value ?? [];
   const setItem = (i, key, v) => onChange(items.map((it, n) => (n === i ? { ...it, [key]: v } : it)));
   const move = (i, step) => {
@@ -150,13 +170,12 @@ function ListField({ field, value, onChange }) {
               <button type="button" onClick={() => onChange(items.filter((_, n) => n !== i))} aria-label="Remove">✕</button>
             </div>
           </div>
-          {field.fields.map((f) =>
-            f.type === 'textarea' ? (
-              <AreaField key={f.key} label={f.label} rows={f.rows} value={item[f.key]} onChange={(v) => setItem(i, f.key, v)} />
-            ) : (
-              <TextField key={f.key} label={f.label} value={item[f.key]} onChange={(v) => setItem(i, f.key, v)} />
-            )
-          )}
+          {field.fields.map((f) => {
+            const onItem = (v) => setItem(i, f.key, v);
+            if (f.type === 'textarea') return <AreaField key={f.key} label={f.label} rows={f.rows} value={item[f.key]} onChange={onItem} />;
+            if (f.type === 'image') return <ImageField key={f.key} label={f.label} value={item[f.key]} onChange={onItem} pageId={pageId} />;
+            return <TextField key={f.key} label={f.label} value={item[f.key]} onChange={onItem} />;
+          })}
         </div>
       ))}
       <button type="button" onClick={() => onChange([...items, { ...empty }])}>+ Add {field.itemLabel.toLowerCase()}</button>
@@ -191,6 +210,15 @@ export default function Editor({ page, partnerName }) {
   }
   const setField = (id, key, value) =>
     changeBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, data: { ...b.data, [key]: value } } : b)));
+  const removeBlock = (b) => {
+    if (!confirm(`Remove the section "${BLOCK_LABELS[b.type] ?? b.type}" and its text and photos? (Hide keeps it for later.)`)) return;
+    changeBlocks((bs) => bs.filter((x) => x.id !== b.id));
+  };
+  const addBlock = (type) => {
+    const block = newBlock(type, page.language);
+    changeBlocks((bs) => [...bs, block]);
+    setOpenId(block.id);
+  };
   const toggleVisible = (id) => changeBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, visible: !b.visible } : b)));
   const moveBlock = (i, step) =>
     changeBlocks((bs) => {
@@ -237,6 +265,7 @@ export default function Editor({ page, partnerName }) {
                   <button type="button" onClick={() => moveBlock(i, -1)} disabled={i === 0} aria-label="Move section up">↑</button>
                   <button type="button" onClick={() => moveBlock(i, 1)} disabled={i === blocks.length - 1} aria-label="Move section down">↓</button>
                   <button type="button" onClick={() => toggleVisible(b.id)}>{b.visible ? 'Hide' : 'Show'}</button>
+                  <button type="button" onClick={() => removeBlock(b)} aria-label="Remove section" title="Remove section">✕</button>
                 </div>
               </div>
 
@@ -249,7 +278,9 @@ export default function Editor({ page, partnerName }) {
                       case 'textarea': return <AreaField key={f.key} label={f.label} rows={f.rows} value={value} onChange={onChange} />;
                       case 'image': return <ImageField key={f.key} label={f.label} value={value} onChange={onChange} pageId={page.id} />;
                       case 'images': return <ImagesField key={f.key} label={f.label} value={value} onChange={onChange} pageId={page.id} />;
-                      case 'list': return <ListField key={f.key} field={f} value={value} onChange={onChange} />;
+                      case 'check': return <CheckField key={f.key} label={f.label} value={value} onChange={onChange} />;
+                      case 'choice': return <ChoiceField key={f.key} label={f.label} value={value} options={f.options} onChange={onChange} />;
+                      case 'list': return <ListField key={f.key} field={f} value={value} onChange={onChange} pageId={page.id} />;
                       default: return <TextField key={f.key} label={f.label} value={value} onChange={onChange} />;
                     }
                   })}
@@ -258,6 +289,20 @@ export default function Editor({ page, partnerName }) {
             </div>
           );
         })}
+
+        <div className="ed-add">
+          <select
+            value=""
+            onChange={(e) => {
+              if (e.target.value) addBlock(e.target.value);
+            }}
+            aria-label="Add a section"
+          >
+            <option value="">+ Add section...</option>
+            {ADDABLE_BLOCKS.map((type) => <option key={type} value={type}>{BLOCK_LABELS[type]}</option>)}
+          </select>
+          <span className="hint">New sections are added at the end. Use ↑ ↓ to move them.</span>
+        </div>
       </div>
 
       <div className="ed-preview">

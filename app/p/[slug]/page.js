@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation';
 import { db } from '../../../lib/supabase';
 import LandingRender from '../../../components/LandingRender';
 import PageTools from './PageTools';
+import Motion from '../../../components/landing/Motion';
 
 async function loadPage(slug) {
   const { data, error } = await db()
@@ -61,7 +62,9 @@ export default async function PublicLandingPage({ params, searchParams }) {
         theme={page.theme ?? {}}
         language={page.language}
         partnerName={page.partners?.name ?? null}
+        slug={page.slug}
       />
+      <Motion />
       <PageTools language={page.language} autoPrint={print === '1'} />
     </>
   );
