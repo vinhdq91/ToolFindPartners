@@ -5,11 +5,13 @@
 import HeroSlides from './landing/HeroSlides';
 import GalleryGrid from './landing/GalleryGrid';
 import SignupForm from './landing/SignupForm';
+import { headFont, bodyFont } from './landing/fonts';
 
 const FONT_STACKS = {
   modern: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   classic: 'Georgia, Cambria, "Times New Roman", Times, serif',
   friendly: '"Trebuchet MS", "Segoe UI", Tahoma, Verdana, sans-serif',
+  playful: 'var(--lp-f-body), "Segoe UI", Tahoma, sans-serif',
 };
 
 const LABELS = {
@@ -32,20 +34,78 @@ function Img({ src, className }) {
 // Stagger: each card starts a little after the one before
 const delay = (n) => ({ '--d': `${(n % 6) * 90}ms` });
 
-function Heading({ text }) {
-  return text ? <h2 data-reveal>{text}</h2> : null;
+function Heading({ text, kicker }) {
+  if (!text && !kicker) return null;
+  return (
+    <div className="lp-heading" data-reveal>
+      {kicker && <div className="lp-kicker">{kicker}</div>}
+      {text && <h2>{text}</h2>}
+    </div>
+  );
 }
 
-function Hero({ d }) {
+// "Turn your *Hội An* photos" -> the words between stars get the highlight color
+function Marked({ text }) {
+  return String(text ?? '').split('*').map((part, n) => (n % 2 ? <span key={n} className="lp-mark">{part}</span> : part));
+}
+
+// "50k VND" -> big "50k" and small "VND"
+function PriceText({ value }) {
+  const m = String(value ?? '').trim().match(/^(\S+)\s+(.+)$/);
+  if (!m) return value;
+  return <>{m[1]}<small> {m[2]}</small></>;
+}
+
+function HeroButtons({ d, target }) {
+  if (!d.button && !d.button2) return null;
+  return (
+    <div className="lp-hero-ctas">
+      {d.button && <a href={target} className="lp-button">{d.button}</a>}
+      {d.button2 && <a href="#gallery" className="lp-button is-ghost">{d.button2}</a>}
+    </div>
+  );
+}
+
+function Hero({ d, target }) {
   const images = [...new Set([d.image, ...(d.images ?? [])].filter(Boolean))];
+  if (d.layout === 'floating') return <FloatingHero d={d} images={images.slice(0, 3)} target={target} />;
   return (
     <section className={`lp-hero ${images.length ? 'has-image' : ''}`}>
       {images.length > 0 && <HeroSlides images={images} />}
       <div className="lp-hero-inner lp-hero-enter">
-        {d.headline && <h1>{d.headline}</h1>}
+        {d.headline && <h1><Marked text={d.headline} /></h1>}
         {d.text && <p>{d.text}</p>}
-        {d.button && <a href="#contact" className="lp-button">{d.button}</a>}
+        <HeroButtons d={d} target={target} />
       </div>
+    </section>
+  );
+}
+
+// Text on the left, up to 3 photos floating like magnets on the right, with round stickers
+function FloatingHero({ d, images, target }) {
+  const facts = (d.facts ?? []).filter((f) => f.value || f.label);
+  return (
+    <section className={`lp-hero lp-hero-float ${images.length ? '' : 'no-photos'}`}>
+      <div className="lp-hf-text lp-hero-enter">
+        {d.tag && <span className="lp-hf-tag"><i aria-hidden="true" />{d.tag}</span>}
+        {d.headline && <h1><Marked text={d.headline} /></h1>}
+        {d.text && <p className="lp-hf-lead">{d.text}</p>}
+        <HeroButtons d={d} target={target} />
+        {facts.length > 0 && (
+          <div className="lp-hf-facts">
+            {facts.map((f, n) => <div key={n}><b>{f.value}</b>{f.label}</div>)}
+          </div>
+        )}
+      </div>
+      {images.length > 0 && (
+        <div className={`lp-hf-stack has-${images.length}`}>
+          {images.map((src, n) => (
+            <div key={src} className={`lp-hf-mag m${n + 1}`}><Img src={src} /></div>
+          ))}
+          {d.badge1 && <div className="lp-hf-sticker s1">{d.badge1}</div>}
+          {d.badge2 && <div className="lp-hf-sticker s2">{d.badge2}</div>}
+        </div>
+      )}
     </section>
   );
 }
@@ -67,15 +127,16 @@ function About({ d }) {
 }
 
 function Cards({ d, numbered, className }) {
-  const items = (d.items ?? []).filter((i) => i.title || i.text || i.image);
+  const items = (d.items ?? []).filter((i) => i.title || i.text || i.image || i.icon);
   return (
     <section className={`lp-section ${className}`}>
-      <Heading text={d.heading} />
+      <Heading text={d.heading} kicker={d.kicker} />
       <div className="lp-cards">
         {items.map((item, n) => (
-          <div className={`lp-card ${item.image ? 'has-image' : ''}`} key={n} data-reveal style={delay(n)}>
+          <div className={`lp-card ${item.image ? 'has-image' : ''} ${item.icon ? 'has-icon' : ''}`} key={n} data-reveal style={delay(n)}>
             {item.image && <Img src={item.image} className="lp-card-img" />}
-            {numbered && <span className="lp-num">{n + 1}</span>}
+            {item.icon && <div className="lp-card-icon" aria-hidden="true">{item.icon}</div>}
+            {numbered && <span className={`lp-num ${item.icon ? 'is-faint' : ''}`}>{item.icon ? String(n + 1).padStart(2, '0') : n + 1}</span>}
             {item.title && <h3>{item.title}</h3>}
             {item.text && <p className="lp-pre">{item.text}</p>}
           </div>
@@ -85,12 +146,12 @@ function Cards({ d, numbered, className }) {
   );
 }
 
-function Gallery({ d, t, preview }) {
+function Gallery({ d, t, preview, anchor }) {
   const images = (d.images ?? []).filter(Boolean);
   if (!images.length && !preview) return null;
   return (
-    <section className="lp-section lp-gallery">
-      <Heading text={d.heading} />
+    <section className="lp-section lp-gallery" id={anchor ? 'gallery' : undefined}>
+      <Heading text={d.heading} kicker={d.kicker} />
       {images.length ? (
         <GalleryGrid images={images} />
       ) : (
@@ -100,11 +161,12 @@ function Gallery({ d, t, preview }) {
   );
 }
 
-function Prices({ d }) {
+function Prices({ d, target }) {
   const items = (d.items ?? []).filter((i) => i.name || i.price);
+  if (d.look === 'cards') return <PriceCards d={d} items={items} target={target} />;
   return (
     <section className="lp-section lp-prices">
-      <Heading text={d.heading} />
+      <Heading text={d.heading} kicker={d.kicker} />
       <div className="lp-price-list">
         {items.map((item, n) => (
           <div className="lp-price" key={n} data-reveal style={delay(n)}>
@@ -115,6 +177,57 @@ function Prices({ d }) {
             <div className="lp-price-value">{item.price}</div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+// Big price cards on a dark band; a card with a label (e.g. "Better deal") stands out
+function PriceCards({ d, items, target }) {
+  return (
+    <section className="lp-section lp-prices is-cards">
+      <div className="lp-price-band" data-reveal>
+        {d.background && <Img src={d.background} className="lp-price-bg" />}
+        <div className="lp-price-intro">
+          {d.kicker && <div className="lp-kicker">{d.kicker}</div>}
+          {d.heading && <h2>{d.heading}</h2>}
+          {d.text && <p className="lp-pre">{d.text}</p>}
+          {d.button && <a href={target} className="lp-button">{d.button}</a>}
+        </div>
+        <div className="lp-pcards">
+          {items.map((item, n) => (
+            <div key={n} className={`lp-pcard ${item.badge ? 'is-best' : ''}`} data-reveal style={delay(n + 1)}>
+              {item.badge && <span className="lp-pcard-badge">{item.badge}</span>}
+              <div className="lp-pcard-price"><PriceText value={item.price} /></div>
+              {item.name && <div className="lp-pcard-name">{item.name}</div>}
+              {item.note && <div className="lp-pcard-note">{item.note}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// One big photo, two small ones and a colored quote box
+function Mosaic({ d }) {
+  const images = (d.images ?? []).filter(Boolean).slice(0, 3);
+  if (!images.length && !d.quote) return null;
+  return (
+    <section className={`lp-section lp-mosaic has-${images.length} ${d.quote ? 'has-quote' : ''}`}>
+      <Heading text={d.heading} kicker={d.kicker} />
+      <div className="lp-mosaic-grid">
+        {images.map((src, n) => (
+          <div key={src} className={`lp-mosaic-img i${n + 1} ${n === 0 ? 'lp-from-left' : ''}`} data-reveal style={delay(n)}>
+            <Img src={src} />
+          </div>
+        ))}
+        {d.quote && (
+          <figure className="lp-mosaic-quote" data-reveal style={delay(2)}>
+            <blockquote className="lp-pre">“{d.quote}”</blockquote>
+            {d.quote_by && <figcaption>{d.quote_by}</figcaption>}
+          </figure>
+        )}
       </div>
     </section>
   );
@@ -176,20 +289,26 @@ function Photos({ d }) {
   if (!items.length) return null;
   return (
     <section className="lp-section lp-photos">
-      <Heading text={d.heading} />
-      {items.map((item, n) => (
+      <Heading text={d.heading} kicker={d.kicker} />
+      {items.map((item, n) => {
+        const ticks = String(item.ticks ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+        return (
         <div key={n} className={`lp-photo-row ${n % 2 ? 'is-flipped' : ''} ${item.image ? '' : 'no-image'}`}>
           {item.image && (
-            <div data-reveal className={n % 2 ? 'lp-from-right' : 'lp-from-left'}>
+            <div data-reveal className={`lp-photo-pics ${item.image2 ? 'has-two' : ''} ${n % 2 ? 'lp-from-right' : 'lp-from-left'}`}>
               <Img src={item.image} className="lp-photo-img" />
+              {item.image2 && <Img src={item.image2} className="lp-photo-img2" />}
             </div>
           )}
           <div className="lp-photo-text" data-reveal style={delay(1)}>
+            {item.label && <div className="lp-kicker">{item.label}</div>}
             {item.title && <h3>{item.title}</h3>}
             {item.text && <p className="lp-pre">{item.text}</p>}
+            {ticks.length > 0 && <ul className="lp-ticks">{ticks.map((x, i) => <li key={i}>{x}</li>)}</ul>}
           </div>
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
@@ -228,7 +347,7 @@ function Ribbon({ d }) {
 function Signup({ d, t, blockId, slug, language, preview }) {
   return (
     <section className="lp-section lp-signup" id="signup">
-      <Heading text={d.heading} />
+      <Heading text={d.heading} kicker={d.kicker} />
       {d.text && <p className="lp-pre lp-signup-intro" data-reveal>{d.text}</p>}
       <div className="lp-signup-box" data-reveal>
         <div className="lp-signup-info">
@@ -249,25 +368,30 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
     '--lp-c': theme.color || '#c2410c',
     '--lp-font': FONT_STACKS[theme.font] ?? FONT_STACKS.modern,
   };
+  const playful = theme.font === 'playful';
+  const shown = blocks.filter((b) => b.visible);
+  // Main buttons jump to the sign-up form when the page has one, otherwise to Contact
+  const target = shown.some((b) => b.type === 'signup') ? '#signup' : '#contact';
+  const firstGallery = shown.find((b) => b.type === 'gallery')?.id;
 
   return (
-    <div className="lp" style={style} lang={language}>
+    <div className={`lp ${playful ? `lp-playful ${headFont.variable} ${bodyFont.variable}` : ''}`} style={style} lang={language}>
       {partnerName && (
         <div className="lp-for">
           {t.preparedFor} <strong>{partnerName}</strong>
         </div>
       )}
-      {blocks
-        .filter((b) => b.visible)
+      {shown
         .map((b) => {
           const d = b.data ?? {};
           switch (b.type) {
-            case 'hero': return <Hero key={b.id} d={d} />;
+            case 'hero': return <Hero key={b.id} d={d} target={target} />;
             case 'about': return <About key={b.id} d={d} />;
             case 'steps': return <Cards key={b.id} d={d} numbered className="lp-steps" />;
-            case 'gallery': return <Gallery key={b.id} d={d} t={t} preview={preview} />;
+            case 'gallery': return <Gallery key={b.id} d={d} t={t} preview={preview} anchor={b.id === firstGallery} />;
             case 'partners': return <Cards key={b.id} d={d} className="lp-partners" />;
-            case 'prices': return <Prices key={b.id} d={d} />;
+            case 'prices': return <Prices key={b.id} d={d} target={target} />;
+            case 'mosaic': return <Mosaic key={b.id} d={d} />;
             case 'reviews': return <Reviews key={b.id} d={d} />;
             case 'contact': return <Contact key={b.id} d={d} t={t} />;
             case 'photos': return <Photos key={b.id} d={d} />;

@@ -272,6 +272,11 @@ export default function Editor({ page, partnerName }) {
               {open && (
                 <div className="ed-block-body">
                   {fields.map((f) => {
+                    if (f.showIf) {
+                      const other = fields.find((x) => x.key === f.showIf.key);
+                      const current = b.data?.[f.showIf.key] ?? other?.options?.[0]?.value;
+                      if (current !== f.showIf.is) return null;
+                    }
                     const value = b.data?.[f.key];
                     const onChange = (v) => setField(b.id, f.key, v);
                     switch (f.type) {
