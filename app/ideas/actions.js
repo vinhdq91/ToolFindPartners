@@ -32,3 +32,38 @@ export async function addPost(formData) {
   revalidatePath('/ideas');
   redirect(`/ideas?tab=${tab}&sent=1`);
 }
+
+// Delete one idea or feedback. Anyone can do it (this page is only for encouragement, no code needed).
+// Used with useActionState (app/ideas/PostItem.js). Returns { error } or { ok }.
+export async function deletePost(_previous, formData) {
+  const id = Number(formData.get('id'));
+  if (!id) return { error: 'Not found.' };
+  const { error } = await db().from('staff_posts').delete().eq('id', id);
+  if (error) return { error: 'It could not be deleted. Please try again.' };
+  revalidatePath('/ideas');
+  return { ok: true };
+}
+
+// Edit one idea or feedback. Anyone can do it. Ideas can also change the name (empty = anonymous);
+// feedback always stays without a name. Returns { error } or { ok }.
+export async function editPost(_previous, formData) {
+  const id = Number(formData.get('id'));
+  const body = String(formData.get('body') ?? '').trim().slice(0, MAX_TEXT);
+  if (!id) return { error: 'Not found.' };
+  if (!body) return { error: 'Please write something.' };
+
+  const supabase = db();
+  const { data: post, error: readError } = await supabase.from('staff_posts').select('kind').eq('id', id).maybeSingle();
+  if (readError || !post) return { error: 'Not found.' };
+
+  const change = { body };
+  if (post.kind === 'idea') {
+    const picked = String(formData.get('author') ?? '').trim();
+    const { staffNames } = picked ? await getSettings().catch(() => ({ staffNames: [] })) : { staffNames: [] };
+    change.author = staffNames.includes(picked) ? picked : null;
+  }
+  const { error } = await supabase.from('staff_posts').update(change).eq('id', id);
+  if (error) return { error: 'It could not be saved. Please try again.' };
+  revalidatePath('/ideas');
+  return { ok: true };
+}

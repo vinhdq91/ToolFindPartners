@@ -7,6 +7,7 @@ import { getSettings } from '../../lib/settings';
 import { vnDay } from '../../lib/tasks';
 import { fetchAll } from '../../lib/task-plan';
 import { addPost } from './actions';
+import PostItem from './PostItem';
 
 const MAX_TEXT = 3000; // the same limit is in actions.js and in the database
 
@@ -106,13 +107,7 @@ export default async function IdeasPage({ searchParams }) {
         <div key={month} className="card">
           <h2 className="ideas-month">{monthLabel(month)} <span className="hint">· {list.length}</span></h2>
           {list.map((p) => (
-            <div key={p.id} className="ideas-item">
-              <div className="ideas-meta">
-                {tabKey === 'ideas' ? <strong>{p.author || 'Anonymous'}</strong> : <strong>Anonymous</strong>}
-                <span className="hint"> · {dayLabel(p.created_at)}</span>
-              </div>
-              <div className="ideas-body">{p.body}</div>
-            </div>
+            <PostItem key={p.id} post={p} isIdea={tabKey === 'ideas'} staffNames={staffNames} day={dayLabel(p.created_at)} />
           ))}
         </div>
       ))}
