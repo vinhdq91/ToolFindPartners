@@ -247,3 +247,13 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .manage-thumb { display: flex; flex-direction: column; gap: 4px; width: 110px; }
 .manage-thumb img { width: 110px; height: 76px; object-fit: cover; border-radius: 6px; }
 .manage-thumb button { padding: 4px 8px; font-size: 12px; }
+/* Ideas & Feedback */
+.ideas-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.ideas-tab { padding: 10px 18px; border: 1px solid #cdd3da; border-radius: 8px; background: #fff; color: #1f2328; font-weight: 600; }
+.ideas-tab:hover { text-decoration: none; background: #f0f2f5; }
+.ideas-tab.is-active { background: #0b63c5; border-color: #0b63c5; color: #fff; }
+.ideas-month { color: #0b63c5; padding-bottom: 8px; border-bottom: 3px solid #0b63c5; }
+.ideas-item { padding: 12px 0; border-top: 1px solid #e3d5b8; }
+.ideas-month + .ideas-item { border-top: none; }
+.ideas-meta { margin-bottom: 4px; }
+.ideas-body { white-space: pre-line; line-height: 1.5; }
