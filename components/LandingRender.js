@@ -259,10 +259,8 @@ function Contact({ d, t }) {
   if (d.email) rows.push([t.email, d.email, `mailto:${d.email}`]);
   if (d.facebook) rows.push(['Facebook', d.facebook.replace(/^https?:\/\/(www\.)?/, ''), d.facebook]);
 
-  return (
-    <section className="lp-section lp-contact" id="contact">
-      <Heading text={d.heading} />
-      {d.text && <p className="lp-pre" data-reveal>{d.text}</p>}
+  const details = (
+    <>
       <div className="lp-contact-list" data-reveal>
         {rows.map(([label, value, href]) => (
           <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="lp-contact-row">
@@ -280,6 +278,38 @@ function Contact({ d, t }) {
       {d.map_url && (
         <a href={d.map_url} target="_blank" rel="noreferrer" className="lp-button">{t.map}</a>
       )}
+    </>
+  );
+
+  // With a photo: big photo on the left (title over it), details in a white card on the right
+  if (d.image) {
+    return (
+      <section className="lp-section lp-contact has-photo" id="contact">
+        <div className="lp-contact-split" data-reveal>
+          <div className="lp-contact-photo">
+            <Img src={d.image} />
+            {(d.photo_title || d.photo_text) && (
+              <div className="lp-contact-cap">
+                {d.photo_title && <h3>{d.photo_title}</h3>}
+                {d.photo_text && <p>{d.photo_text}</p>}
+              </div>
+            )}
+          </div>
+          <div className="lp-contact-body">
+            {d.heading && <h2>{d.heading}</h2>}
+            {d.text && <p className="lp-pre lp-contact-intro">{d.text}</p>}
+            {details}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="lp-section lp-contact" id="contact">
+      <Heading text={d.heading} />
+      {d.text && <p className="lp-pre" data-reveal>{d.text}</p>}
+      {details}
     </section>
   );
 }
