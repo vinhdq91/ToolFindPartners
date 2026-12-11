@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useEffect, useRef, useTransition } from 'react';
 import { useLang, useT } from './LangProvider';
 import { LANG_COOKIE } from '../lib/i18n';
 
@@ -35,9 +35,29 @@ function LangSwitch() {
   );
 }
 
+const MENU = [
+  ['/tasks', 'Tasks'],
+  ['/campaigns', 'Campaigns'],
+  ['/landing', 'Landing pages'],
+  ['/partners', 'Partners'],
+  ['/groups', 'Groups'],
+  ['/ideas', 'Ideas & Feedback'],
+  ['/add', '+ Add partner'],
+  ['/settings', 'Settings'],
+];
+
 export default function Shell({ children }) {
   const pathname = usePathname();
   const t = useT();
+  const navRef = useRef(null);
+
+  // Phone: the menu is one line you can swipe, so scroll the current page's tab into view
+  useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector('.is-active');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
 
   if (pathname?.startsWith('/p/')) {
     return <div className="public-shell">{children}</div>;
@@ -47,15 +67,15 @@ export default function Shell({ children }) {
     <>
       <header className="topbar">
         <Link href="/" className="logo">Partner Outreach</Link>
-        <nav>
-          <Link href="/tasks">{t('Tasks')}</Link>
-          <Link href="/campaigns">{t('Campaigns')}</Link>
-          <Link href="/landing">{t('Landing pages')}</Link>
-          <Link href="/partners">{t('Partners')}</Link>
-          <Link href="/groups">{t('Groups')}</Link>
-          <Link href="/ideas">{t('Ideas & Feedback')}</Link>
-          <Link href="/add">{t('+ Add partner')}</Link>
-          <Link href="/settings">{t('Settings')}</Link>
+        <nav ref={navRef}>
+          {MENU.map(([href, label]) => {
+            const active = pathname === href || pathname?.startsWith(href + '/');
+            return (
+              <Link key={href} href={href} className={active ? 'is-active' : undefined} aria-current={active ? 'page' : undefined}>
+                {t(label)}
+              </Link>
+            );
+          })}
         </nav>
         <LangSwitch />
       </header>
