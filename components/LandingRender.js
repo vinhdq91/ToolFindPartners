@@ -393,6 +393,27 @@ function Signup({ d, t, blockId, slug, language, preview }) {
   );
 }
 
+// Footer: logo and name on the left, a short line in the middle, small text on the right
+function Footer({ d }) {
+  if (!d.name && !d.tagline && !d.logo && !d.small) return null;
+  const look = ['dark', 'theme', 'light'].includes(d.look) ? d.look : 'dark';
+  const small = d.small || (d.name ? `© ${new Date().getFullYear()} ${d.name}` : '');
+  return (
+    <footer className={`lp-footer is-${look}`}>
+      <div className="lp-footer-in">
+        {(d.logo || d.name) && (
+          <div className="lp-footer-brand">
+            <Img src={d.logo} className="lp-footer-logo" />
+            {d.name && <strong>{d.name}</strong>}
+          </div>
+        )}
+        {d.tagline && <div className="lp-footer-tag">{d.tagline}</div>}
+        {small && <div className="lp-footer-small">{small}</div>}
+      </div>
+    </footer>
+  );
+}
+
 // Decoration shapes behind the sections. They are spread down the page,
 // one side then the other, about one shape for every 2 sections.
 const DECOR_KINDS = ['blobs', 'circles', 'glow'];
@@ -418,7 +439,9 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
   if (theme.bg === 'tint') style['--lp-bg'] = 'color-mix(in srgb, var(--lp-c) 7%, white)';
   else if (/^#[0-9a-f]{6}$/i.test(theme.bg ?? '')) style['--lp-bg'] = theme.bg;
   const playful = theme.font === 'playful';
-  const shown = blocks.filter((b) => b.visible);
+  // The footer always goes last, even if a section was added after it
+  const visible = blocks.filter((b) => b.visible);
+  const shown = [...visible.filter((b) => b.type !== 'footer'), ...visible.filter((b) => b.type === 'footer')];
   // Main buttons jump to the sign-up form when the page has one, otherwise to Contact
   const target = shown.some((b) => b.type === 'signup') ? '#signup' : '#contact';
   const firstGallery = shown.find((b) => b.type === 'gallery')?.id;
@@ -448,6 +471,7 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
             case 'contact': return <Contact key={b.id} d={d} t={t} />;
             case 'photos': return <Photos key={b.id} d={d} />;
             case 'ribbon': return <Ribbon key={b.id} d={d} />;
+            case 'footer': return <Footer key={b.id} d={d} />;
             case 'signup': return <Signup key={b.id} d={d} t={t} blockId={b.id} slug={slug} language={language} preview={preview} />;
             default: return null;
           }
