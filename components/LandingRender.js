@@ -363,12 +363,30 @@ function Signup({ d, t, blockId, slug, language, preview }) {
   );
 }
 
+// Decoration shapes behind the sections. They are spread down the page,
+// one side then the other, about one shape for every 2 sections.
+const DECOR_KINDS = ['blobs', 'circles', 'glow'];
+function Decor({ kind, count }) {
+  if (!DECOR_KINDS.includes(kind)) return null;
+  const n = Math.max(2, Math.min(8, Math.round(count / 2)));
+  return (
+    <div className={`lp-decor is-${kind}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className={`lp-shape s${i % 4}`} style={{ top: `${((i + 0.7) / (n + 0.2)) * 100}%` }} />
+      ))}
+    </div>
+  );
+}
+
 export default function LandingRender({ blocks = [], theme = {}, language = 'en', partnerName = null, preview = false, slug = null }) {
   const t = LABELS[language] ?? LABELS.en;
   const style = {
     '--lp-c': theme.color || '#c2410c',
     '--lp-font': FONT_STACKS[theme.font] ?? FONT_STACKS.modern,
   };
+  // Background: a chosen light color, or a light shade of the main color
+  if (theme.bg === 'tint') style['--lp-bg'] = 'color-mix(in srgb, var(--lp-c) 7%, white)';
+  else if (/^#[0-9a-f]{6}$/i.test(theme.bg ?? '')) style['--lp-bg'] = theme.bg;
   const playful = theme.font === 'playful';
   const shown = blocks.filter((b) => b.visible);
   // Main buttons jump to the sign-up form when the page has one, otherwise to Contact
@@ -379,6 +397,7 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
   return (
     <LangProvider lang={language === 'vi' ? 'vi' : 'en'}>
     <div className={`lp ${playful ? `lp-playful ${headFont.variable} ${bodyFont.variable}` : ''}`} style={style} lang={language}>
+      <Decor kind={theme.decor} count={shown.length} />
       {partnerName && (
         <div className="lp-for">
           {t.preparedFor} <strong>{partnerName}</strong>

@@ -1,10 +1,13 @@
 // The settings fields shared by the "new page" form and the "edit page" form.
-import { COLORS, FONTS, LANGUAGES, PAGE_STATUSES, LANG_NAMES, otherLang } from '../../lib/landing';
+import { COLORS, FONTS, BACKGROUNDS, DECORS, LANGUAGES, PAGE_STATUSES, LANG_NAMES, otherLang } from '../../lib/landing';
 import { getT } from '../../lib/i18n-server';
 
 export default async function SettingsFields({ page = {}, partners = [], showStatus = false, showLanguage = true }) {
   const t = await getT();
   const theme = page.theme ?? {};
+  const mainColor = theme.color || COLORS[0].value;
+  const bg = theme.bg ?? '';
+  const bgChoice = BACKGROUNDS.some((b) => b.value === bg) ? bg : 'custom';
   return (
     <>
       <div className="field">
@@ -63,6 +66,42 @@ export default async function SettingsFields({ page = {}, partners = [], showSta
             </label>
           ))}
         </div>
+      </div>
+
+      <div className="field">
+        <label>{t('Background color')}</label>
+        <div className="color-choices">
+          {BACKGROUNDS.map((b) => (
+            <label key={b.value || 'auto'} className="color-choice">
+              <input type="radio" name="bg" value={b.value} defaultChecked={bgChoice === b.value} />
+              <span
+                className="swatch is-light"
+                style={{ background: b.swatch ?? `color-mix(in srgb, ${mainColor} 8%, white)` }}
+              />
+              {t(b.label)}
+            </label>
+          ))}
+          <label className="color-choice">
+            <input type="radio" name="bg" value="custom" defaultChecked={bgChoice === 'custom'} />
+            <input
+              type="color"
+              name="bg_custom"
+              defaultValue={bgChoice === 'custom' ? theme.bg : '#f7efe4'}
+              className="swatch-picker"
+              aria-label={t('Your own color')}
+            />
+            {t('Your own color')}
+          </label>
+        </div>
+        <p className="hint">{t('Pick a light color: the text stays dark. "Automatic" is white (cream for the Playful style).')}</p>
+      </div>
+
+      <div className="field">
+        <label>{t('Decoration shapes')}</label>
+        <select name="decor" defaultValue={theme.decor ?? 'none'}>
+          {DECORS.map((d) => <option key={d.value} value={d.value}>{t(d.label)}</option>)}
+        </select>
+        <p className="hint">{t('Shapes in the main color, drawn behind the sections at the sides of the page.')}</p>
       </div>
 
       <div className="grid2">

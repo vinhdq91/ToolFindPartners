@@ -5,12 +5,17 @@
   container-type: inline-size;
   font-family: var(--lp-font);
   color: #1f2328;
-  background: #fff;
+  background: var(--lp-bg, #fff);
   line-height: 1.6;
   font-size: 16px;
-  --lp-soft: color-mix(in srgb, var(--lp-c) 9%, white);
-  --lp-line: color-mix(in srgb, var(--lp-c) 22%, white);
+  --lp-soft: color-mix(in srgb, var(--lp-c) 9%, var(--lp-bg, white));
+  --lp-line: color-mix(in srgb, var(--lp-c) 22%, var(--lp-bg, white));
+  /* the decoration shapes sit behind the sections but inside the page */
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
 }
+.public-shell .lp { min-height: 100vh; }
 .lp * { box-sizing: border-box; }
 .lp h1, .lp h2, .lp h3 { font-family: var(--lp-font); line-height: 1.2; margin: 0 0 14px; color: #111; }
 .lp h2 { font-size: 28px; text-align: center; margin-bottom: 26px; }
@@ -40,7 +45,7 @@
 
 /* Sections */
 .lp-section { padding: 64px 24px; max-width: 1040px; margin: 0 auto; }
-.lp-section + .lp-section { border-top: 1px solid #f0f0f0; }
+.lp-section + .lp-section { border-top: 1px solid rgba(0, 0, 0, 0.06); }
 .lp-placeholder { text-align: center; color: #8b949e; border: 2px dashed #d0d7de; border-radius: 10px; padding: 30px; }
 
 .lp-about { display: grid; gap: 32px; align-items: center; }
@@ -286,7 +291,7 @@ a.lp-contact-row:hover { background: var(--lp-soft); text-decoration: none; }
 .lp-ticks li::before { content: '✓'; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #11a7a0; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
 
 /* ---------- Playful style: bold rounded titles, warm cream background ---------- */
-.lp-playful { --lp-head: var(--lp-f-head); background: #fbf4e6; color: #2a1a12; --lp-soft: color-mix(in srgb, var(--lp-c) 7%, #fbf4e6); }
+.lp-playful { --lp-head: var(--lp-f-head); background: var(--lp-bg, #fbf4e6); color: #2a1a12; --lp-soft: color-mix(in srgb, var(--lp-c) 7%, var(--lp-bg, #fbf4e6)); }
 .lp-playful h1, .lp-playful h2, .lp-playful h3 { font-family: var(--lp-f-head), var(--lp-font); color: #2a1a12; font-weight: 800; letter-spacing: -0.3px; }
 .lp-playful h2 { font-size: 44px; line-height: 1.1; }
 .lp-playful h2::after { display: none; }
@@ -416,3 +421,40 @@ a.lp-contact-row:hover { background: var(--lp-soft); text-decoration: none; }
 .lp-langs a:hover { background: #f6f8fa; }
 .lp-langs a.is-on { background: var(--lp-switch, #c2410c); color: #fff; }
 .preview-banner ~ .lp-langs { top: 48px; }
+
+/* ---------- Decoration shapes (Page settings > Decoration shapes) ---------- */
+.lp-decor { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.lp-shape {
+  --sz: clamp(150px, 24cqi, 340px);
+  position: absolute; display: block; width: var(--sz); height: var(--sz); margin-top: calc(var(--sz) / -2);
+  animation: lp-drift 9s ease-in-out infinite alternate;
+}
+.lp-shape:nth-child(odd) { left: calc(var(--sz) * -0.42); }
+.lp-shape:nth-child(even) { right: calc(var(--sz) * -0.42); animation-delay: -4s; }
+@keyframes lp-drift { from { translate: 0 -12px; rotate: -4deg; } to { translate: 0 12px; rotate: 4deg; } }
+
+/* Big round shapes: solid, organic, like a pebble */
+.is-blobs .lp-shape { background: var(--lp-c); }
+.is-blobs .lp-shape.s0 { border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; }
+.is-blobs .lp-shape.s1 { border-radius: 40% 60% 38% 62% / 55% 45% 55% 45%; background: color-mix(in srgb, var(--lp-c) 30%, var(--lp-bg, white)); --sz: clamp(120px, 19cqi, 270px); }
+.is-blobs .lp-shape.s2 { border-radius: 50% 50% 62% 38% / 40% 58% 42% 60%; background: color-mix(in srgb, var(--lp-c) 70%, #ffc928); }
+.is-blobs .lp-shape.s3 { border-radius: 62% 38% 46% 54% / 60% 40% 60% 40%; background: color-mix(in srgb, var(--lp-c) 22%, var(--lp-bg, white)); --sz: clamp(130px, 21cqi, 300px); }
+
+/* Circles, rings and dots */
+.is-circles .lp-shape { border-radius: 50%; }
+.is-circles .lp-shape.s0 { border: clamp(14px, 2.2cqi, 28px) solid color-mix(in srgb, var(--lp-c) 35%, transparent); }
+.is-circles .lp-shape.s1 { --sz: clamp(110px, 15cqi, 210px); background-image: radial-gradient(var(--lp-c) 2.5px, transparent 3.2px); background-size: 20px 20px; opacity: 0.45; border-radius: 0; }
+.is-circles .lp-shape.s2 { --sz: clamp(90px, 13cqi, 180px); background: color-mix(in srgb, var(--lp-c) 25%, var(--lp-bg, white)); box-shadow: 0 0 0 clamp(10px, 1.6cqi, 20px) var(--lp-bg, white), 0 0 0 clamp(12px, 1.9cqi, 24px) color-mix(in srgb, var(--lp-c) 30%, transparent); }
+.is-circles .lp-shape.s3 { border: 3px dashed color-mix(in srgb, var(--lp-c) 45%, transparent); }
+
+/* Soft color glow */
+.is-glow .lp-shape { --sz: clamp(260px, 44cqi, 620px); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--lp-c) 30%, transparent), transparent 68%); animation-duration: 14s; }
+.is-glow .lp-shape.s1, .is-glow .lp-shape.s3 { background: radial-gradient(circle, color-mix(in srgb, var(--lp-c) 45%, #ffc928 30%), transparent 68%); opacity: 0.6; }
+
+/* Phones: smaller and lighter, so they never fight with the text */
+@container (max-width: 640px) {
+  .lp-shape { --sz: 130px !important; opacity: 0.4; }
+  .is-glow .lp-shape { --sz: 280px !important; opacity: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-shape { animation: none; } }
+@media print { .lp-decor { display: none; } }

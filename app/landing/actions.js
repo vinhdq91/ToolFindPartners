@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '../../lib/supabase';
 import { getT } from '../../lib/i18n-server';
-import { slugify, defaultBlocks, COLORS, FONTS, BLOCK_LABELS, otherLang } from '../../lib/landing';
+import { slugify, defaultBlocks, COLORS, FONTS, BLOCK_LABELS, otherLang, DECORS, cleanBackground } from '../../lib/landing';
 
 const IMAGE_BUCKET = 'landing-images';
 const MAX_IMAGE_MB = 8;
@@ -38,6 +38,10 @@ function cleanTheme(formData, language) {
     color: COLORS.some((c) => c.value === color) ? color : COLORS[0].value,
     font: FONTS.some((f) => f.value === font) ? font : FONTS[0].value,
   };
+  const bg = cleanBackground(text(formData, 'bg'), text(formData, 'bg_custom'));
+  if (bg) theme.bg = bg;
+  const decor = text(formData, 'decor');
+  if (decor && decor !== 'none' && DECORS.some((d) => d.value === decor)) theme.decor = decor;
   // "Two languages" ticked: visitors can switch to the other language
   if (formData.get('two_languages')) theme.alt_lang = otherLang(language);
   return theme;

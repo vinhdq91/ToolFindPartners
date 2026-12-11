@@ -116,7 +116,11 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .color-choice { display: flex !important; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid #cdd3da; border-radius: 6px; cursor: pointer; font-size: 14px !important; color: #1f2328 !important; margin: 0 !important; }
 .color-choice:has(input:checked) { border-color: #0b63c5; box-shadow: 0 0 0 1px #0b63c5 inset; }
 .color-choice input { margin: 0; }
-.swatch { width: 18px; height: 18px; border-radius: 4px; display: inline-block; }
+.color-choice input[type='radio'] { width: auto; flex: none; }
+.color-choice { white-space: nowrap; }
+.swatch { width: 18px; height: 18px; border-radius: 4px; display: inline-block; flex: none; }
+.swatch.is-light { border: 1px solid #cdd3da; }
+.color-choice input.swatch-picker { flex: none; width: 26px; height: 22px; padding: 0; border: 1px solid #cdd3da; border-radius: 4px; background: none; cursor: pointer; }
 .block-list { margin: 0 0 12px; padding-left: 20px; line-height: 1.9; }
 
 /* Daily tasks */
