@@ -509,3 +509,14 @@ a.lp-contact-row:hover { background: var(--lp-soft); text-decoration: none; }
   .lp-footer-small { justify-self: center; text-align: center; }
 }
 @media print { .lp-footer { background: none; color: #555; border-top: 1px solid #ddd; padding: 20px 0; } .lp-footer.is-dark .lp-footer-brand strong { color: #222; } }
+
+/* ---------- Button only (a button on its own, jumps to Contact) ---------- */
+.lp-btn-only { text-align: center; padding: 28px 24px; }
+.lp-btn-only-note { margin: 0 0 6px !important; font-weight: 600; color: #555; }
+.lp-button.is-outline { background: transparent; color: var(--lp-c) !important; border: 2px solid var(--lp-c); box-shadow: none; }
+.lp-button.is-outline:hover { background: var(--lp-c); color: #fff !important; filter: none; }
+.lp-button.is-white { background: #fff; color: var(--lp-c) !important; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35); }
+.lp-button.is-big { font-size: 19px; padding: 16px 40px; }
+/* Smooth jump to Contact when a landing page is open */
+@media (prefers-reduced-motion: no-preference) { html:has(.lp) { scroll-behavior: smooth; } }
+@media print { .lp-btn-only { display: none; } }

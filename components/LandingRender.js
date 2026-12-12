@@ -393,6 +393,18 @@ function Signup({ d, t, blockId, slug, language, preview }) {
   );
 }
 
+// Button only: a button on its own that jumps to Contact (or to the sign-up form if there is no Contact)
+function ButtonOnly({ d, href }) {
+  if (!d.text) return null;
+  const look = ['filled', 'outline', 'white'].includes(d.look) ? d.look : 'filled';
+  return (
+    <div className="lp-btn-only" data-reveal>
+      {d.note && <p className="lp-btn-only-note">{d.note}</p>}
+      <a href={href} className={`lp-button is-${look} ${d.size === 'big' ? 'is-big' : ''}`}>{d.text}</a>
+    </div>
+  );
+}
+
 // Footer: logo and name on the left, a short line in the middle, small text on the right
 function Footer({ d }) {
   if (!d.name && !d.tagline && !d.logo && !d.small) return null;
@@ -444,6 +456,7 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
   const shown = [...visible.filter((b) => b.type !== 'footer'), ...visible.filter((b) => b.type === 'footer')];
   // Main buttons jump to the sign-up form when the page has one, otherwise to Contact
   const target = shown.some((b) => b.type === 'signup') ? '#signup' : '#contact';
+  const contactLink = shown.some((b) => b.type === 'contact') ? '#contact' : target;
   const firstGallery = shown.find((b) => b.type === 'gallery')?.id;
 
   // LangProvider: the photo viewer and other small parts use the page's language, not the staff language
@@ -471,6 +484,7 @@ export default function LandingRender({ blocks = [], theme = {}, language = 'en'
             case 'contact': return <Contact key={b.id} d={d} t={t} />;
             case 'photos': return <Photos key={b.id} d={d} />;
             case 'ribbon': return <Ribbon key={b.id} d={d} />;
+            case 'button': return <ButtonOnly key={b.id} d={d} href={contactLink} />;
             case 'footer': return <Footer key={b.id} d={d} />;
             case 'signup': return <Signup key={b.id} d={d} t={t} blockId={b.id} slug={slug} language={language} preview={preview} />;
             default: return null;
