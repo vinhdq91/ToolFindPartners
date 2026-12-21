@@ -1,14 +1,15 @@
 'use server';
 
-// Check the manager code (popup on Plan tasks / Manage tasks).
+// Check the manager code (popup on Plan tasks / Manage tasks / Store).
 
 import { redirect } from 'next/navigation';
 import { codeIsRight, makeManagerKey } from '../../lib/manager';
 
-// Only go back to a page of the Tasks area
+// Only go back to a page that uses the manager code: the Tasks area or the Store
 function safeBack(value) {
   const text = String(value ?? '');
-  return text.startsWith('/tasks/') && !text.startsWith('//') ? text : '/tasks/plan';
+  const ok = text.startsWith('/tasks/') || text === '/store' || text.startsWith('/store?');
+  return ok && !text.startsWith('//') ? text : '/tasks/plan';
 }
 
 export async function unlockManager(formData) {

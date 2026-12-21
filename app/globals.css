@@ -310,3 +310,23 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .qr-url { font-size: 13px; color: #57606a; word-break: break-all; margin: 0 0 10px; }
 .qr-warn { font-size: 13px; color: #9a6700; background: #fff4d6; border-radius: 6px; padding: 8px 10px; margin: 0 0 12px; }
 .qr-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- Store page (notes and files) ---------- */
+.store-new h2 { margin-top: 0; font-size: 18px; }
+.store-picker { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.store-picker label.button { cursor: pointer; }
+.store-chosen { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.store-chosen li { display: flex; align-items: center; gap: 6px; padding: 2px 0; word-break: break-all; }
+.store-search { display: flex; gap: 8px; align-items: center; margin: 20px 0 8px; flex-wrap: wrap; }
+.store-search input[name='q'] { flex: 1 1 220px; }
+.store-count { font-size: 16px; color: #57606a; margin: 18px 0 10px; }
+.store-list { display: flex; flex-direction: column; gap: 12px; }
+.store-item { margin: 0; }
+.store-item-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.store-when { font-size: 14px; font-weight: 600; color: #57606a; }
+.store-note { white-space: pre-wrap; margin: 0 0 10px; word-break: break-word; }
+.store-files { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.store-files li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border: 1px solid #eaeef2; border-radius: 8px; }
+.store-file-name { flex: 1; min-width: 0; word-break: break-all; font-size: 14px; }
+.store-thumb img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; display: block; }
+.store-icon { width: 48px; text-align: center; font-size: 26px; flex: none; }

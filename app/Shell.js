@@ -43,6 +43,7 @@ const MENU = [
   ['/groups', 'Groups'],
   ['/ideas', 'Ideas & Feedback'],
   ['/add', '+ Add partner'],
+  ['/store', 'Store'],
   ['/settings', 'Settings'],
 ];
 

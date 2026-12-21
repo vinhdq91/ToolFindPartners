@@ -1,10 +1,10 @@
-// The "Enter the manager code" popup. It is shown instead of the Plan tasks / Manage tasks page
+// The "Enter the manager code" popup. It is shown instead of the Plan tasks / Manage tasks / Store page
 // until the right code is entered. The page content is not sent to the browser before that.
 import Link from 'next/link';
 import { unlockManager } from './manager-actions';
 import { getT } from '../../lib/i18n-server';
 
-export default async function CodeGate({ back, wrong = false, expired = false, title }) {
+export default async function CodeGate({ back, wrong = false, expired = false, title, home = '/tasks', homeLabel }) {
   const t = await getT();
   return (
     <div
@@ -34,7 +34,7 @@ export default async function CodeGate({ back, wrong = false, expired = false, t
         </div>
         <div className="actions">
           <button type="submit" className="primary">{t('Open')}</button>
-          <Link href="/tasks">{t("← Back to today's tasks")}</Link>
+          <Link href={home}>{homeLabel ?? t("← Back to today's tasks")}</Link>
         </div>
       </form>
     </div>
