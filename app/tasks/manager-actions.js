@@ -5,10 +5,10 @@
 import { redirect } from 'next/navigation';
 import { codeIsRight, makeManagerKey } from '../../lib/manager';
 
-// Only go back to a page that uses the manager code: the Tasks area or the Store
+// Only go back to a page that uses the manager code: the Tasks area, the Store or the schedule upload page
 function safeBack(value) {
   const text = String(value ?? '');
-  const ok = text.startsWith('/tasks/') || text === '/store' || text.startsWith('/store?');
+  const ok = text.startsWith('/tasks/') || text === '/store' || text.startsWith('/store?') || text === '/schedule/manage';
   return ok && !text.startsWith('//') ? text : '/tasks/plan';
 }
 

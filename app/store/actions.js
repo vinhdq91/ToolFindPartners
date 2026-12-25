@@ -13,6 +13,7 @@ import { db } from '../../lib/supabase';
 import { keyIsValid } from '../../lib/manager';
 import { getT } from '../../lib/i18n-server';
 import { STORE_BUCKET, MAX_FILE_MB, MAX_FILES } from '../../lib/store';
+import { safeName } from '../../lib/upload';
 
 async function check(k) {
   if (!keyIsValid(k)) {
@@ -20,18 +21,6 @@ async function check(k) {
     return t('The manager code has run out (4 hours). Please reload the page and enter the code again.');
   }
   return null;
-}
-
-// "Bảng giá 2026 (final).pdf" -> "Bang-gia-2026-final-.pdf" (Storage only allows simple names)
-function safeName(name) {
-  const clean = String(name ?? 'file')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .replace(/[^A-Za-z0-9._-]+/g, '-')
-    .replace(/^-+/, '');
-  return (clean || 'file').slice(-80);
 }
 
 // Only paths we made ourselves are accepted back from the browser

@@ -37,6 +37,7 @@ function LangSwitch() {
 
 const MENU = [
   ['/tasks', 'Tasks'],
+  ['/schedule', 'Weekly schedule'],
   ['/campaigns', 'Campaigns'],
   ['/landing', 'Landing pages'],
   ['/partners', 'Partners'],

@@ -7,22 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useT } from '../LangProvider';
 import { prepareStoreUploads, createStoreItem, updateStoreItem, removeStoreFile, deleteStoreItem } from './actions';
 import { fileSize, isImage, MAX_FILE_MB, MAX_FILES } from '../../lib/store';
-
-// Send one file straight to Supabase Storage with its one-time upload link (shows progress)
-function sendFile(signedUrl, file, onProgress) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', signedUrl);
-    xhr.setRequestHeader('x-upsert', 'false');
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded);
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(xhr.responseText || `HTTP ${xhr.status}`)));
-    xhr.onerror = () => reject(new Error('Network error'));
-    const body = new FormData();
-    body.append('cacheControl', '3600');
-    body.append('', file);
-    xhr.send(body);
-  });
-}
+import { sendFile } from '../../lib/upload';
 
 // Upload all chosen files. Returns [{ name, path, size, type }] or throws a readable error.
 async function uploadAll(k, files, setProgress, t) {
