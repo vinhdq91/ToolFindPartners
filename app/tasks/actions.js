@@ -8,7 +8,7 @@ import { db } from '../../lib/supabase';
 import { vnDay } from '../../lib/tasks';
 import { isDay, clampTimes } from '../../lib/task-plan';
 import { keyIsValid, withKey } from '../../lib/manager';
-import { markDayPlanned } from '../../lib/auto-plan';
+import { markDayPlanned, mandatoryTaskIds } from '../../lib/auto-plan';
 import { getT } from '../../lib/i18n-server';
 
 // Plan and task-list changes need the manager key (made when the manager code is entered).
@@ -102,6 +102,10 @@ export async function savePlan(formData) {
   const key = managerOnly(formData, `/tasks/plan?day=${day}`);
 
   const ids = [...new Set(formData.getAll('include').map(Number).filter(Boolean))];
+  // Mandatory tasks always stay on today's and future lists, even if the box was not sent
+  if (day >= vnDay()) {
+    for (const id of await mandatoryTaskIds(db())) if (!ids.includes(id)) ids.push(id);
+  }
   const rows = ids.map((id) => ({ day, template_id: id, times: clampTimes(formData.get(`times_${id}`)) }));
   const supabase = db();
 
@@ -161,6 +165,7 @@ function readTemplateForm(formData) {
     description: text('description') || null,
     require_photo: formData.get('require_photo') !== null, // a ticked check box is sent, an empty one is not
     require_name: formData.get('require_name') !== null,
+    mandatory: formData.get('mandatory') !== null,
   };
 }
 
@@ -180,11 +185,15 @@ export async function updateTemplate(formData) {
   refresh();
 }
 
-// Remove from the task list, but keep the history
+// Remove from the task list, but keep the history. A mandatory task can not be removed.
 export async function archiveTemplate(formData) {
   managerOnly(formData, '/tasks/manage');
   const id = Number(formData.get('id'));
-  const { error } = await db().from('task_templates').update({ archived_at: new Date().toISOString() }).eq('id', id);
+  const { error } = await db()
+    .from('task_templates')
+    .update({ archived_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('mandatory', false);
   if (error) throw new Error(error.message);
   refresh();
 }

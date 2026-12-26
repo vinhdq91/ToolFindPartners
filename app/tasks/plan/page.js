@@ -29,7 +29,8 @@ export default async function PlanPage({ searchParams }) {
 
   const [{ data: templates, error }, { data: plan, error: planError }, { data: completions, error: doneError }] =
     await Promise.all([
-      supabase.from('task_templates').select('id, title, description, require_photo, category, sort_order, archived_at').order('sort_order').order('id'),
+      // '*' so the page still works before schema-step21.sql adds "mandatory"
+      supabase.from('task_templates').select('*').order('sort_order').order('id'),
       supabase.from('task_plan').select('template_id, times').eq('day', day),
       supabase.from('task_completions').select('template_id').eq('day', day),
     ]);
@@ -104,10 +105,19 @@ export default async function PlanPage({ searchParams }) {
               {visible.filter((x) => x.category === cat).map((x) => (
                 <div key={x.id} className="plan-row">
                   <label>
-                    <input type="checkbox" name="include" value={x.id} defaultChecked={planned.has(x.id)} />
+                    {x.mandatory && !x.archived_at && day >= today ? (
+                      <>
+                        {/* a mandatory task is always on today's and future lists: the box can't be unticked */}
+                        <input type="checkbox" checked disabled readOnly />
+                        <input type="hidden" name="include" value={x.id} />
+                      </>
+                    ) : (
+                      <input type="checkbox" name="include" value={x.id} defaultChecked={planned.has(x.id)} />
+                    )}
                     <span>
                       {x.title}
                       {x.archived_at && <span className="hint"> {t('(removed from the task list)')}</span>}
+                      {x.mandatory && <span className="badge mandatory" style={{ marginLeft: 8 }}>{t('Mandatory')}</span>}
                       {x.require_photo && <span className="badge replied" style={{ marginLeft: 8 }}>{t('Photo required')}</span>}
                       {doneCount.get(x.id) > 0 && <span className="hint"> · {t('{n} already done', { n: doneCount.get(x.id) })}</span>}
                       {x.description && (

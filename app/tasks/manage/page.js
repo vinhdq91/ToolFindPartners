@@ -5,6 +5,7 @@ import { addTemplate, updateTemplate, archiveTemplate, restoreTemplate } from '.
 import { keyIsValid, withKey } from '../../../lib/manager';
 import CodeGate from '../CodeGate';
 import { getT } from '../../../lib/i18n-server';
+import CleanPhotos from './CleanPhotos';
 
 const CATEGORY_IDEAS = ['Social media', 'Partners', 'Workshop', 'Customers', 'Other'];
 
@@ -37,6 +38,15 @@ function TemplateFields({ t = {}, k, tr }) {
         />
         {tr('Require staff name: staff must choose their name to mark this task done (not ticked = a normal "Mark done" button)')}
       </label>
+      <label style={{ flexBasis: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+        <input
+          type="checkbox"
+          name="mandatory"
+          defaultChecked={Boolean(t.mandatory)}
+          style={{ width: 18, height: 18, flex: 'none' }}
+        />
+        {tr('Mandatory: always on the daily list and can not be removed')}
+      </label>
     </>
   );
 }
@@ -67,28 +77,49 @@ export default async function ManageTasks({ searchParams }) {
         {CATEGORY_IDEAS.map((c) => <option key={c} value={c} />)}
       </datalist>
 
-      <form action={addTemplate} className="card tm-row">
-        <TemplateFields k={k} tr={tr} />
-        <button type="submit" className="primary">{tr('+ Add task')}</button>
-      </form>
-      <p className="hint">
-        {tr('Lower "Order" numbers show first. How many times a task is done each day (for example 3 comments) is set in "Plan tasks for a day".')}
-      </p>
+      {/* Create a task: a closed, tinted box so it is not mixed up with the task list below */}
+      <details className="tm-new">
+        <summary>
+          <span className="tm-new-plus" aria-hidden="true">+</span>
+          <span>
+            <strong>{tr('Add a new task')}</strong>
+            <span className="hint">{tr('Click to open the form')}</span>
+          </span>
+        </summary>
+        <form action={addTemplate} className="tm-row tm-new-form">
+          <TemplateFields k={k} tr={tr} />
+          <button type="submit" className="primary">{tr('+ Add task')}</button>
+        </form>
+        <p className="hint tm-new-hint">
+          {tr('Lower "Order" numbers show first. How many times a task is done each day (for example 3 comments) is set in "Plan tasks for a day".')}
+        </p>
+      </details>
 
       <div className="card">
         <h2>{tr('Task list ({n})', { n: active.length })}</h2>
         {active.map((t) => (
           <div key={t.id} className="tm-item tm-task">
+            {(t.mandatory || t.require_photo) && (
+              <div className="tm-badges">
+                {t.mandatory && <span className="badge mandatory">{tr('Mandatory')}</span>}
+                {t.require_photo && <span className="badge replied">{tr('Photo required')}</span>}
+              </div>
+            )}
             <form action={updateTemplate} className="tm-row">
               <input type="hidden" name="id" value={t.id} />
               <TemplateFields t={t} k={k} tr={tr} />
               <button type="submit">{tr('Save')}</button>
             </form>
-            <form action={archiveTemplate}>
-              <input type="hidden" name="id" value={t.id} />
-              <input type="hidden" name="k" value={k} />
-              <button type="submit" className="danger">{tr('Remove')}</button>
-            </form>
+            {t.mandatory ? (
+              <span className="hint tm-locked">{tr('Mandatory tasks can not be removed. Untick "Mandatory" and save first if you really need to remove it.')}</span>
+            ) : (
+              <form action={archiveTemplate}>
+                <input type="hidden" name="id" value={t.id} />
+                <input type="hidden" name="k" value={k} />
+                <button type="submit" className="danger">{tr('Remove')}</button>
+              </form>
+            )}
+            {t.mandatory && t.require_photo && <CleanPhotos k={k} id={t.id} />}
           </div>
         ))}
       </div>
