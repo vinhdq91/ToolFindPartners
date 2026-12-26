@@ -499,3 +499,11 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
   .leave-card-actions, .leave-decide { width: 100%; }
 }
 .leave-form button:disabled { opacity: 0.45; cursor: default; }
+/* Working hours: approved leave */
+.hours-person > summary { grid-template-columns: minmax(120px, 1.3fr) repeat(5, minmax(0, 1fr)); }
+.hours-clash b { color: #bc4c00; }
+.hours-leave { display: block; font-size: 12px; color: #0969da; font-weight: 600; }
+.hours-clash-note { display: block; font-size: 12px; color: #bc4c00; font-weight: 600; white-space: normal; max-width: 300px; }
+.hours-table tr.is-leave td { background: #f0f7ff; }
+.hours-table tr.is-clash td { background: #fff4e5; }
+@media (max-width: 760px) { .hours-person > summary { grid-template-columns: 1fr 1fr; } }

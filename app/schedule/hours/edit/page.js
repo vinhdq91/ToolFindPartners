@@ -55,6 +55,7 @@ export default async function EditHoursPage({ searchParams }) {
         const fix = data.fixes.find((f) => f.staff === staff && f.day === day) ?? null;
         const arrive = fix?.arrive_min ?? own.arrive;
         const leave = fix?.leave_min ?? own.leave;
+        const onLeave = SHIFTS.map((s) => s.key).filter((key) => data.leaves.some((l) => l.staff === staff && l.day === day && l.shifts.includes(key)));
         let result = '';
         if (day < data.startDay && !fix) result = own.arrive === null && own.leave === null ? '' : t('Not counted (before the check-in tasks were ready)');
         else if (arrive !== null && leave !== null) {
@@ -62,9 +63,12 @@ export default async function EditHoursPage({ searchParams }) {
           result = w.odd
             ? t('Leave time is before arrive time')
             : `${w.shifts.map((s) => shiftName[s]).join(' + ') || t('Less than half a shift')} · ${t('Official')} ${hm(w.official)} · ${t('Extra')} ${hm(w.extra)}`;
+          const clash = w.shifts.filter((s) => onLeave.includes(s));
+          if (clash.length) result += ` · ⚠ ${t('Approved leave for {shifts} but checked in for it. Please check the times.', { shifts: clash.map((s) => shiftName[s]).join(' + ') })}`;
         } else if (arrive !== null || leave !== null) {
           result = day === today && leave === null ? t('Still at work') : arrive === null ? t('Forgot arrive check') : t('Forgot leave check');
         }
+        if (onLeave.length) result = [t('On leave: {shifts}', { shifts: onLeave.map((s) => shiftName[s]).join(' + ') }), result].filter(Boolean).join(' · ');
         return {
           day,
           label: shortDay(day, lang),

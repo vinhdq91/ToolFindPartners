@@ -27,6 +27,7 @@ export default async function HoursView({ month: monthParam, lang }) {
       names: data.staffNames,
       startDay,
       fixes: data.fixes,
+      leaves: data.leaves,
     });
   } catch (err) {
     if (err.message === 'no-tasks') noTasks = true;
@@ -77,6 +78,10 @@ export default async function HoursView({ month: monthParam, lang }) {
               <span className="hours-stat"><small>{t('Official time')}</small><b>{hm(r.official)}</b></span>
               <span className="hours-stat"><small>{t('Extra time')}</small><b>{hm(r.extra)}</b></span>
               <span className="hours-stat"><small>{t('Days worked')}</small><b>{r.worked}</b></span>
+              <span className={`hours-stat${r.clashes ? ' hours-clash' : ''}`}>
+                <small>{t('Leave shifts')}</small>
+                <b>{r.leaveShifts}{r.clashes > 0 && <> · ⚠ {r.clashes}</>}</b>
+              </span>
               <span className={`hours-stat hours-forgot${r.over ? ' is-over' : r.forgot ? ' is-some' : ''}`}>
                 <small>{t('Forgotten checks')}</small>
                 <b>{r.forgot}/{FORGOT_LIMIT}{r.over && <> · {t('Over the limit')}</>}</b>
@@ -100,7 +105,7 @@ export default async function HoursView({ month: monthParam, lang }) {
                   </thead>
                   <tbody>
                     {r.days.map((d) => (
-                      <tr key={d.day} className={d.missing && !d.working ? 'is-missing' : ''}>
+                      <tr key={d.day} className={d.missing && !d.working ? 'is-missing' : d.clash?.length ? 'is-clash' : d.onLeave?.length && !d.shifts.length ? 'is-leave' : ''}>
                         <td>{shortDay(d.day, lang)}</td>
                         <td>
                           {d.arrive === null ? '—' : clock(d.arrive)}
@@ -120,6 +125,8 @@ export default async function HoursView({ month: monthParam, lang }) {
                           {d.odd && t('Leave time is before arrive time')}
                           {!d.missing && !d.odd && d.shifts.length === 0 && t('Less than half a shift')}
                           {[d.late > 0 && t('Late {time}', { time: hm(d.late) }), d.early > 0 && t('Left early {time}', { time: hm(d.early) })].filter(Boolean).join(' · ')}
+                          {d.onLeave?.length > 0 && <small className="hours-leave">{t('On leave: {shifts}', { shifts: d.onLeave.map((s) => shiftName[s]).join(' + ') })}</small>}
+                          {d.clash?.length > 0 && <small className="hours-clash-note">⚠ {t('Approved leave for {shifts} but checked in for it. Please check the times.', { shifts: d.clash.map((s) => shiftName[s]).join(' + ') })}</small>}
                           {d.reason && <small className="hours-reason">{t('Manager: {reason}', { reason: d.reason })}</small>}
                         </td>
                       </tr>
