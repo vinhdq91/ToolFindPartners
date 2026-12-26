@@ -368,3 +368,67 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .zv-box:active { cursor: grabbing; }
 .zv-box img { margin: auto; flex: none; display: block; height: auto; max-width: none; user-select: none; background: #fff; }
 .zv-help { color: rgba(255, 255, 255, 0.6); font-size: 12px; text-align: center; margin: 0; padding: 6px; }
+
+/* Inner tabs (Lịch tuần: Weekly schedule / Working hours) */
+.inner-tabs { display: flex; gap: 4px; border-bottom: 1px solid #d0d7de; margin: 0 0 18px; overflow-x: auto; }
+.inner-tabs a { padding: 9px 16px; color: #57606a; text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; }
+.inner-tabs a:hover { color: #1f2328; }
+.inner-tabs a.is-on { color: #0b63c5; border-bottom-color: #0b63c5; font-weight: 600; }
+
+/* Working hours */
+.hours-filter select { width: auto; }
+.hours-rules { margin: 0 0 16px; }
+.hours-list { display: flex; flex-direction: column; gap: 10px; }
+.hours-person { margin: 0; padding: 0; }
+.hours-person > summary { display: grid; grid-template-columns: minmax(120px, 1.3fr) repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 14px 18px; cursor: pointer; list-style: none; }
+.hours-person > summary::-webkit-details-marker { display: none; }
+.hours-person > summary::after { content: '▾'; position: absolute; right: 14px; color: #8c959f; }
+.hours-person { position: relative; }
+.hours-person[open] > summary::after { content: '▴'; }
+.hours-person.is-over { border-color: #cf222e; box-shadow: inset 4px 0 0 #cf222e; }
+.hours-name { font-size: 16px; }
+.hours-stat { display: flex; flex-direction: column; gap: 2px; }
+.hours-stat small { color: #57606a; font-size: 12px; }
+.hours-stat b { font-size: 17px; }
+.hours-forgot.is-some b { color: #9a6700; }
+.hours-forgot.is-over b { color: #cf222e; }
+.hours-table-wrap { overflow-x: auto; padding: 0 18px 14px; }
+.hours-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.hours-table th, .hours-table td { text-align: left; padding: 7px 10px; border-top: 1px solid #eaeef2; white-space: nowrap; }
+.hours-table th { color: #57606a; font-weight: 600; font-size: 12px; }
+.hours-table tr.is-missing td { background: #fff5f5; color: #a40e26; }
+@media (max-width: 760px) {
+  .hours-person > summary { grid-template-columns: 1fr 1fr; padding: 12px 34px 12px 14px; }
+  .hours-name { grid-column: 1 / -1; }
+  .hours-table-wrap { padding: 0 10px 12px; }
+}
+.hours-start { margin: 0 0 14px; }
+.hours-edit-btn { margin-left: auto; }
+.hours-fixed { display: block; font-size: 11px; color: #8250df; font-weight: 600; }
+.hours-reason { display: block; font-size: 12px; color: #57606a; white-space: normal; max-width: 260px; }
+
+/* Edit check-in times (manager) */
+.hours-edit-title { font-size: 19px; margin: 22px 0 10px; }
+.hours-edit-list { display: flex; flex-direction: column; border: 1px solid #d0d7de; border-radius: 10px; background: #fff; overflow: hidden; }
+.hours-edit-head, .hours-edit-row { display: grid; grid-template-columns: 110px 150px 150px minmax(160px, 1fr) auto; gap: 12px; align-items: start; padding: 10px 14px; }
+.hours-edit-head { background: #f6f8fa; font-size: 12px; font-weight: 600; color: #57606a; }
+.hours-edit-row { border-top: 1px solid #eaeef2; }
+.hours-edit-row.is-fixed { background: #faf7ff; }
+.hours-edit-day { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
+.hours-edit-time, .hours-edit-reason { display: flex; flex-direction: column; gap: 3px; margin: 0; font-weight: normal; }
+.hours-edit-time input { width: 100%; }
+.hours-edit-time small { color: #8c959f; font-size: 11px; }
+.hours-edit-label { display: none; font-size: 12px; color: #57606a; }
+.hours-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.hours-edit-result { grid-column: 2 / -1; display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #57606a; margin-top: -4px; }
+.hours-edit-ok { color: #1a7f37; font-weight: 600; }
+.hours-edit-error { color: #cf222e; font-weight: 600; }
+@media (max-width: 860px) {
+  .hours-edit-head { display: none; }
+  .hours-edit-row { grid-template-columns: 1fr 1fr; }
+  .hours-edit-day, .hours-edit-reason, .hours-edit-actions, .hours-edit-result { grid-column: 1 / -1; }
+  .hours-edit-day { flex-direction: row; align-items: center; gap: 8px; padding-top: 0; }
+  .hours-edit-label { display: block; }
+  .hours-edit-result { margin-top: 0; }
+}
+.hours-edit-actions button:disabled { opacity: 0.4; cursor: default; }

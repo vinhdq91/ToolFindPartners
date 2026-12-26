@@ -8,7 +8,7 @@ import { codeIsRight, makeManagerKey } from '../../lib/manager';
 // Only go back to a page that uses the manager code: the Tasks area, the Store or the schedule upload page
 function safeBack(value) {
   const text = String(value ?? '');
-  const ok = text.startsWith('/tasks/') || text === '/store' || text.startsWith('/store?') || text === '/schedule/manage';
+  const ok = text.startsWith('/tasks/') || text === '/store' || text.startsWith('/store?') || text === '/schedule/manage' || text === '/schedule/hours/edit' || text.startsWith('/schedule/hours/edit?');
   return ok && !text.startsWith('//') ? text : '/tasks/plan';
 }
 
