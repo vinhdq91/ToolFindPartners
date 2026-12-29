@@ -5,6 +5,7 @@ import { vnDay, prettyDay } from '../../lib/tasks';
 import { getSettings } from '../../lib/settings';
 import { ensureDayPlan } from '../../lib/auto-plan';
 import TaskBoard from './TaskBoard';
+import './tasks.css'; // styles of the Day / Night shift headings
 import { getLang } from '../../lib/i18n-server';
 import { makeT } from '../../lib/i18n';
 
