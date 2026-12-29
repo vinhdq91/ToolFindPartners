@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useLang, useT } from './LangProvider';
 import { LANG_COOKIE } from '../lib/i18n';
 
@@ -35,6 +35,34 @@ function LangSwitch() {
   );
 }
 
+// The red number on "Xin nghỉ": leave requests waiting for approval.
+// Checked when the page opens, on every page change, when the browser tab comes back, every minute,
+// and right after someone sends / cancels / decides a request (the 'leave-changed' event).
+export const LEAVE_CHANGED = 'leave-changed';
+function usePendingLeave(pathname) {
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch('/leave/count', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && setPending(Number(d.pending) || 0))
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 60000);
+    const onFocus = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener(LEAVE_CHANGED, load);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener(LEAVE_CHANGED, load);
+    };
+  }, [pathname]);
+  return pending;
+}
+
 const MENU = [
   ['/tasks', 'Tasks'],
   ['/schedule', 'Weekly schedule'],
@@ -53,6 +81,7 @@ export default function Shell({ children }) {
   const pathname = usePathname();
   const t = useT();
   const navRef = useRef(null);
+  const pendingLeave = usePendingLeave(pathname);
 
   // Phone: the menu is one line you can swipe, so scroll the current page's tab into view
   useEffect(() => {
@@ -76,6 +105,11 @@ export default function Shell({ children }) {
             return (
               <Link key={href} href={href} className={active ? 'is-active' : undefined} aria-current={active ? 'page' : undefined}>
                 {t(label)}
+                {href === '/leave' && pendingLeave > 0 && (
+                  <span className="nav-badge" aria-label={t('{n} leave request(s) waiting for approval', { n: pendingLeave })}>
+                    {pendingLeave > 9 ? '9+' : pendingLeave}
+                  </span>
+                )}
               </Link>
             );
           })}

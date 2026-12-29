@@ -5,7 +5,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '../../lib/supabase';
-import { vnDay } from '../../lib/tasks';
+import { vnDay, cleanShift } from '../../lib/tasks';
 import { isDay, clampTimes } from '../../lib/task-plan';
 import { keyIsValid, withKey } from '../../lib/manager';
 import { markDayPlanned, mandatoryTaskIds } from '../../lib/auto-plan';
@@ -106,7 +106,12 @@ export async function savePlan(formData) {
   if (day >= vnDay()) {
     for (const id of await mandatoryTaskIds(db())) if (!ids.includes(id)) ids.push(id);
   }
-  const rows = ids.map((id) => ({ day, template_id: id, times: clampTimes(formData.get(`times_${id}`)) }));
+  const rows = ids.map((id) => ({
+    day,
+    template_id: id,
+    times: clampTimes(formData.get(`times_${id}`)),
+    shift: cleanShift(formData.get(`shift_${id}`)), // 'day' or 'night'
+  }));
   const supabase = db();
 
   if (rows.length) {
@@ -135,12 +140,12 @@ export async function copyPlan(formData) {
   const supabase = db();
   const { data: source, error } = await supabase
     .from('task_plan')
-    .select('template_id, times, task_templates(archived_at)')
+    .select('template_id, times, shift, task_templates(archived_at)')
     .eq('day', from);
   if (error) throw new Error(error.message);
   const rows = source
     .filter((r) => !r.task_templates?.archived_at)
-    .map((r) => ({ day, template_id: r.template_id, times: r.times }));
+    .map((r) => ({ day, template_id: r.template_id, times: r.times, shift: r.shift ?? 'day' }));
   if (!rows.length) redirect(withKey(`/tasks/plan?day=${day}&error=empty`, key));
 
   const { data: added, error: addError } = await supabase

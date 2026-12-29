@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { db } from '../../../../lib/supabase';
-import { vnDay, prettyDay, vnTime } from '../../../../lib/tasks';
+import { vnDay, prettyDay, vnTime, SHIFTS, SHIFT_LABELS } from '../../../../lib/tasks';
 import { isDay, shiftDay } from '../../../../lib/task-plan';
 import PhotoGallery from '../../../../components/PhotoGallery';
 import '../../tasks.css';
@@ -19,7 +19,7 @@ export default async function DayDetailsPage({ params }) {
   const supabase = db();
 
   const [{ data: planRows, error }, { data: completions, error: doneError }, { data: photoRows }] = await Promise.all([
-    supabase.from('task_plan').select('times, task_templates(id, title, category, sort_order, archived_at)').eq('day', day),
+    supabase.from('task_plan').select('times, shift, task_templates(id, title, category, sort_order, archived_at)').eq('day', day),
     supabase.from('task_completions').select('template_id, slot, done_at, done_by').eq('day', day),
     // If the photo table is not made yet, the page still works without photos
     supabase.from('task_photos').select('template_id, url').eq('day', day).order('id'),
@@ -28,7 +28,7 @@ export default async function DayDetailsPage({ params }) {
 
   const items = planRows
     .filter((p) => p.task_templates)
-    .map((p) => ({ ...p.task_templates, times: p.times }))
+    .map((p) => ({ ...p.task_templates, times: p.times, shift: p.shift === 'night' ? 'night' : 'day' }))
     .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   const doneMap = new Map(completions.map((c) => [`${c.template_id}:${c.slot}`, c]));
 
@@ -41,7 +41,6 @@ export default async function DayDetailsPage({ params }) {
     0
   );
   const percent = total ? Math.round((done / total) * 100) : 0;
-  const categories = [...new Set(items.map((t) => t.category))];
 
   return (
     <>
@@ -66,10 +65,19 @@ export default async function DayDetailsPage({ params }) {
           <Link href={`/tasks/plan?day=${day}`} target="_blank" rel="noopener" className="button">{tr('Plan this day')}</Link>
         </div>
       ) : (
-        categories.map((cat) => (
+        SHIFTS.map((shift) => {
+          const shiftItems = items.filter((t) => t.shift === shift);
+          if (!shiftItems.length) return null;
+          const categories = [...new Set(shiftItems.map((t) => t.category))];
+          return (
+            <section key={shift} className={`shift-block shift-${shift}`}>
+              <div className="shift-head">
+                <h2>{shift === 'day' ? '☀️' : '🌙'} {tr(SHIFT_LABELS[shift])}</h2>
+              </div>
+              {categories.map((cat) => (
           <div key={cat} className="card task-group">
-            <h2>{cat}</h2>
-            {items.filter((t) => t.category === cat).map((t) => (
+            <h3>{cat}</h3>
+            {shiftItems.filter((t) => t.category === cat).map((t) => (
               <div key={t.id} className="task-row">
                 <div className="task-title">
                   {t.title}
@@ -94,7 +102,10 @@ export default async function DayDetailsPage({ params }) {
               </div>
             ))}
           </div>
-        ))
+              ))}
+            </section>
+          );
+        })
       )}
     </>
   );

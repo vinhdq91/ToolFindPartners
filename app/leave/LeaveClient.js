@@ -7,6 +7,9 @@ import { useRouter } from 'next/navigation';
 import { useT } from '../LangProvider';
 import { LEAVE_SHIFTS } from '../../lib/leave';
 import { createLeave, cancelLeave, decideLeave, deleteLeave } from './actions';
+import { LEAVE_CHANGED } from '../Shell';
+
+const tellMenu = () => window.dispatchEvent(new Event(LEAVE_CHANGED));
 
 export function LeaveForm({ names, today }) {
   const t = useT();
@@ -31,6 +34,7 @@ export function LeaveForm({ names, today }) {
       setMessage({ text: t('Sent. The manager will approve or reject it.') });
       setShifts([]);
       setReason('');
+      tellMenu();
       router.refresh();
     }
   }
@@ -85,6 +89,7 @@ export function CancelLeave({ id }) {
     const res = await cancelLeave(id);
     setBusy(false);
     if (res.error) alert(res.error);
+    tellMenu();
     router.refresh();
   }
   return <button type="button" className="leave-small" onClick={cancel} disabled={busy}>{t('Cancel request')}</button>;
@@ -100,7 +105,10 @@ export function DecideLeave({ k, id, status, note }) {
     const res = await action();
     setBusy(false);
     if (res.error) alert(res.error);
-    else router.refresh();
+    else {
+      tellMenu();
+      router.refresh();
+    }
   }
   const decide = (next) => run(() => decideLeave(k, id, next, text));
   const remove = () => {

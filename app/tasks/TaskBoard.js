@@ -11,6 +11,7 @@ import { uploadTaskPhoto, deleteTaskPhoto } from './photo-actions';
 import { compressImage, tooBig } from '../../lib/compress';
 import Lightbox from '../../components/Lightbox';
 import DoneSelect from '../../components/DoneSelect';
+import { SHIFTS, SHIFT_LABELS } from '../../lib/tasks';
 import { useT } from '../LangProvider';
 
 const REFRESH_SECONDS = 15;
@@ -64,7 +65,6 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
     0
   );
   const percent = totalSlots ? Math.round((doneSlots / totalSlots) * 100) : 0;
-  const categories = [...new Set(items.map((t) => t.category))];
 
   // ---------- Boxes ----------
 
@@ -175,10 +175,27 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
         </p>
       )}
 
-      {categories.map((cat) => (
+      {SHIFTS.map((shift) => {
+        // A task without a shift (an old page.js) counts as Day shift, so tasks never disappear
+        const shiftItems = items.filter((t) => (t.shift === 'night' ? 'night' : 'day') === shift);
+        const shiftTotal = shiftItems.reduce((sum, t) => sum + t.times, 0);
+        const shiftDone = shiftItems.reduce(
+          (sum, t) => sum + Array.from({ length: t.times }, (_, i) => doneMap.has(`${t.id}:${i + 1}`)).filter(Boolean).length,
+          0
+        );
+        // Each shift has its own categories
+        const categories = [...new Set(shiftItems.map((t) => t.category))];
+        return (
+          <section key={shift} className={`shift-block shift-${shift}`}>
+            <div className="shift-head">
+              <h2>{shift === 'day' ? '☀️' : '🌙'} {tr(SHIFT_LABELS[shift])}</h2>
+              <span className="hint">{tr('{done} of {total}', { done: shiftDone, total: shiftTotal })}</span>
+            </div>
+            {shiftItems.length === 0 && <p className="hint shift-empty">{tr('No tasks in this shift.')}</p>}
+            {categories.map((cat) => (
         <div key={cat} className="card task-group">
-          <h2>{cat}</h2>
-          {items.filter((t) => t.category === cat).map((t) => {
+          <h3>{cat}</h3>
+          {shiftItems.filter((t) => t.category === cat).map((t) => {
             const list = photosByTask.get(t.id) ?? [];
             const full = list.length >= MAX_PHOTOS;
             const uploading = uploadingId === t.id;
@@ -252,7 +269,10 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
             );
           })}
         </div>
-      ))}
+            ))}
+          </section>
+        );
+      })}
       <p className="hint">{tr('The list updates by itself every {n} seconds. A new day starts at midnight (Vietnam time).', { n: REFRESH_SECONDS })}</p>
 
       <Lightbox images={viewerImages} index={viewer ? viewer.index : null} onClose={closeViewer} onChange={changeViewer} />

@@ -507,3 +507,13 @@ code { font-size: 13px; background: #eef0f3; padding: 2px 6px; border-radius: 4p
 .hours-table tr.is-leave td { background: #f0f7ff; }
 .hours-table tr.is-clash td { background: #fff4e5; }
 @media (max-width: 760px) { .hours-person > summary { grid-template-columns: 1fr 1fr; } }
+
+/* Red number on "Xin nghỉ" (leave requests waiting for approval), like a notification badge */
+.nav-badge {
+  display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 3px;
+  border-radius: 999px; background: #e41e3f; color: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+  position: relative; top: -8px; box-shadow: 0 0 0 2px #fff; animation: nav-badge-pop 0.3s ease-out;
+}
+@keyframes nav-badge-pop { from { transform: scale(0.4); } to { transform: scale(1); } }
+@media (max-width: 760px) { .nav-badge { top: -6px; } }
+@media (prefers-reduced-motion: reduce) { .nav-badge { animation: none; } }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { db } from '../../../lib/supabase';
-import { vnDay, prettyDay } from '../../../lib/tasks';
+import { vnDay, prettyDay, SHIFTS, SHIFT_LABELS } from '../../../lib/tasks';
 import { isDay, shiftDay } from '../../../lib/task-plan';
 import { savePlan, copyPlan } from '../actions';
 import { keyIsValid, withKey } from '../../../lib/manager';
@@ -31,13 +31,14 @@ export default async function PlanPage({ searchParams }) {
     await Promise.all([
       // '*' so the page still works before schema-step21.sql adds "mandatory"
       supabase.from('task_templates').select('*').order('sort_order').order('id'),
-      supabase.from('task_plan').select('template_id, times').eq('day', day),
+      supabase.from('task_plan').select('*').eq('day', day),
       supabase.from('task_completions').select('template_id').eq('day', day),
     ]);
   const problem = error ?? planError ?? doneError;
   if (problem) return <p className="notice">{t('Database error:')} {problem.message}</p>;
 
   const planned = new Map(plan.map((p) => [p.template_id, p.times]));
+  const plannedShift = new Map(plan.map((p) => [p.template_id, p.shift === 'night' ? 'night' : 'day']));
   const doneCount = new Map();
   for (const c of completions) doneCount.set(c.template_id, (doneCount.get(c.template_id) ?? 0) + 1);
 
@@ -125,6 +126,13 @@ export default async function PlanPage({ searchParams }) {
                       )}
                     </span>
                   </label>
+                  <span className="plan-shift">
+                    <select name={`shift_${x.id}`} defaultValue={plannedShift.get(x.id) ?? 'day'} aria-label={t('Shift')}>
+                      {SHIFTS.map((s) => (
+                        <option key={s} value={s}>{t(SHIFT_LABELS[s])}</option>
+                      ))}
+                    </select>
+                  </span>
                   <span className="plan-times">
                     {t('Times')}
                     <input
@@ -141,7 +149,7 @@ export default async function PlanPage({ searchParams }) {
           ))}
           <div className="actions">
             <button type="submit" className="primary">{t('Save tasks for this day')}</button>
-            <span className="hint">{t('Tick the tasks for this day. "Times" = how many boxes, for example 3 comments.')}</span>
+            <span className="hint">{t('Tick the tasks for this day. "Times" = how many boxes, for example 3 comments.')} {t('Choose Day shift or Night shift for each task.')}</span>
           </div>
         </form>
       )}

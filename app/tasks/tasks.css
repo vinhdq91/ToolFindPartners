@@ -16,3 +16,15 @@
 
 .day-bar { width: 160px; height: 10px; background: #eef0f3; border-radius: 999px; overflow: hidden; }
 .day-bar span { display: block; height: 100%; background: #1a7f37; }
+/* Day shift / Night shift (first layer on Today's tasks and History) */
+.shift-block { margin: 0 0 32px; }
+.shift-head { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 18px; border-radius: 12px; border-left: 8px solid; }
+.shift-head h2 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: 0.2px; }
+.shift-head .hint { font-size: 18px; font-weight: 700; margin-left: auto; }
+.shift-day .shift-head { background: #fff1c2; border-color: #f2a900; }
+.shift-day .shift-head h2 { color: #0a4fa3; }
+.shift-night .shift-head { background: #dfe4fb; border-color: #3b4ba8; }
+.shift-night .shift-head h2 { color: #1c2a7a; }
+.shift-block .task-group h3 { margin: 0 0 6px; font-size: 16px; color: #59636e; }
+.shift-empty { margin: 0 0 10px 4px; }
+.plan-shift select { padding: 5px 8px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; font-size: 13px; }
