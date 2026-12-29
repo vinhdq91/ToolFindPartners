@@ -178,18 +178,12 @@ export default function TaskBoard({ day, items, completions, photos: initialPhot
       {SHIFTS.map((shift) => {
         // A task without a shift (an old page.js) counts as Day shift, so tasks never disappear
         const shiftItems = items.filter((t) => (t.shift === 'night' ? 'night' : 'day') === shift);
-        const shiftTotal = shiftItems.reduce((sum, t) => sum + t.times, 0);
-        const shiftDone = shiftItems.reduce(
-          (sum, t) => sum + Array.from({ length: t.times }, (_, i) => doneMap.has(`${t.id}:${i + 1}`)).filter(Boolean).length,
-          0
-        );
         // Each shift has its own categories
         const categories = [...new Set(shiftItems.map((t) => t.category))];
         return (
           <section key={shift} className={`shift-block shift-${shift}`}>
             <div className="shift-head">
               <h2>{shift === 'day' ? '☀️' : '🌙'} {tr(SHIFT_LABELS[shift])}</h2>
-              <span className="hint">{tr('{done} of {total}', { done: shiftDone, total: shiftTotal })}</span>
             </div>
             {shiftItems.length === 0 && <p className="hint shift-empty">{tr('No tasks in this shift.')}</p>}
             {categories.map((cat) => (
